@@ -8,7 +8,8 @@
 - **Next episode, automatically**, with a countdown, and your progress synced back to Stremio's Continue Watching and to Jellyfin.
 - **A proper TV home screen**: Continue watching, new episodes, your library, your add-ons' catalogues and ready-made rows (Trending, Because you watched, genres). Hide and reorder rows to taste.
 - **Smart search**: typo-proof, by actor or director, or in plain English ("80s sci-fi films", "series like Mindhunter"). Type on your phone or use the keyboard's microphone.
-- **Your own Jellyfin library** alongside Stremio, with Quick Connect sign-in.
+- **Your own Plex, Jellyfin or Emby library** alongside Stremio: rows, search, direct play and progress synced back.
+- **Trakt** scrobbling with Up next and watchlist rows, **AniList** for anime, **Jellyseerr/Overseerr** requests, trailers and "streaming on" for each title, and a **Home Assistant** webhook so your lights can follow along.
 - **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync, sleep timer, kids timer, phone remote, watch together, and a theme colour wheel.
 
 Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
@@ -17,7 +18,7 @@ Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
 
 1. On your Fire TV, install **Downloader** (by AFTVnews) from the Amazon Appstore, and allow it to install apps (Fire TV *Settings › My Fire TV › Developer options › Install unknown apps › Downloader*).
 2. Open Downloader and enter **`is.gd/leapframe`**. Install the app it downloads.
-3. Open **Leapframe** from your apps and follow the welcome screen: sign in to Stremio with your phone (QR code), connect your Jellyfin server, or both.
+3. Open **Leapframe** from your apps and follow the welcome screen: sign in to Stremio with your phone (QR code), connect your Plex, Jellyfin or Emby server, or both.
 
 After that, Leapframe updates itself: it shows an **Update** button when there's a new version.
 
@@ -50,5 +51,5 @@ Leapframe is free and every feature works without paying. If you'd like to help 
 - Leapframe is free software under the **GNU General Public License v3**, with **no warranty**. Every release includes `leapframe-source.zip`, the complete source code it was built from.
 - Built with AndroidX Media3 (ExoPlayer), ZXing and Jellyfin's Media3 FFmpeg decoder (with FFmpeg). Credits and full licence texts are in the app: *Settings › About & licences*.
 - This product uses the TMDB API but is not endorsed or certified by TMDB.
-- Leapframe isn't affiliated with or endorsed by Stremio, Jellyfin, TMDB, IntroDB, AniSkip, Just Player, Netflix or Amazon.
+- Leapframe isn't affiliated with or endorsed by Stremio, Jellyfin, Emby, Plex, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, IntroDB, AniSkip, Just Player, Netflix or Amazon.
 - **Leapframe doesn't include, host or link to any films, series or streams.** It plays what your own Stremio add-ons and Jellyfin server provide, using your own accounts. What you watch, and whether you have the right to watch it, is your responsibility.
