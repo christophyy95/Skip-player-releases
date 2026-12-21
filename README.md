@@ -10,7 +10,7 @@
 - **Smart search**: typo-proof, by actor or director, or in plain English ("80s sci-fi films", "series like Mindhunter"). Type on your phone or use the keyboard's microphone.
 - **Your own Plex, Jellyfin or Emby library** alongside Stremio: rows, search, direct play and progress synced back.
 - **Trakt** scrobbling with Up next and watchlist rows, **AniList** for anime, **Jellyseerr/Overseerr** requests, trailers and "streaming on" for each title, and a **Home Assistant** webhook so your lights can follow along.
-- **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, kids timer, phone remote and watch together.
+- **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, kids timer with a parental PIN and age limit, styled anime subtitles, Alexa voice control, phone remote and watch together.
 - **Make it yours**: a theme colour wheel, home rows you can hide and reorder, and a home screen that remembers your place in every row.
 
 Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
@@ -56,7 +56,7 @@ Leapframe is free and every feature works without paying. If you'd like to help 
 
 - **Licence**: Copyright (C) 2026 christophyy95 and the Leapframe contributors. Leapframe is free software under the **GNU General Public License v3**: you can share and change it under its terms. It's provided **"as is", without warranty of any kind**, and you use it at your own risk (sections 15 and 16 of the licence).
 - **Source code**: every release includes `leapframe-source.zip`, the complete source code that build was made from, with the instructions to build it.
-- **Open-source parts**: AndroidX Media3 (ExoPlayer) and AndroidX libraries and ZXing (Apache License 2.0); Jellyfin's Media3 FFmpeg decoder, which includes FFmpeg (GPL v3; its source is at github.com/jellyfin/jellyfin-androidx-media and ffmpeg.org). Credits and the full licence texts are in the app: *Settings › About & licences*.
+- **Open-source parts**: AndroidX Media3 (ExoPlayer) and AndroidX libraries and ZXing (Apache License 2.0); Jellyfin's Media3 FFmpeg decoder, which includes FFmpeg (GPL v3; its source is at github.com/jellyfin/jellyfin-androidx-media and ffmpeg.org); libass-android (MIT) with libass, FreeType, HarfBuzz and FriBiDi for styled subtitles (sources linked from github.com/peerless2012/libass-cmake). Credits and the full licence texts are in the app: *Settings › About & licences*.
 - **Data**: This product uses the TMDB API but is not endorsed or certified by TMDB. "Streaming on" information is provided by JustWatch. Skip times come from community databases (IntroDB, SkipDB, AniSkip) and can be wrong; you can fix them.
 - **No content**: Leapframe doesn't include, host or link to any films, series or streams. It plays what your own Stremio add-ons and media server provide, using your own accounts. What you watch, whether you have the right to watch it, and following the terms of the services and add-ons you connect are your responsibility.
 - **Just Player**: the Stremio version uses Just Player's app ID (`com.brouken.player`) only so that Stremio's built-in *Just Player* option opens it. It isn't Just Player and isn't made or endorsed by its developer.
