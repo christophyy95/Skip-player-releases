@@ -10,7 +10,7 @@
 - **Smart search**: typo-proof, by actor or director, or in plain English ("80s sci-fi films", "series like Mindhunter"). Type on your phone or use the keyboard's microphone.
 - **Your own Plex, Jellyfin or Emby library** alongside Stremio: rows, search, direct play and progress synced back.
 - **Trakt** scrobbling with Up next and watchlist rows, **AniList** for anime, **Jellyseerr/Overseerr** requests, trailers and "streaming on" for each title, and a **Home Assistant** webhook so your lights can follow along.
-- **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, kids timer with a parental PIN and age limit, styled anime subtitles, Alexa voice control, phone remote and watch together.
+- **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, profiles for each person, kids timer with a parental PIN and age limit, styled anime subtitles, Alexa voice control, phone remote and watch together.
 - **Make it yours**: a theme colour wheel, home rows you can hide and reorder, and a home screen that remembers your place in every row.
 
 Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
