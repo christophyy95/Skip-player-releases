@@ -11,7 +11,7 @@
 - **Your own Plex, Jellyfin or Emby library** alongside Stremio: rows, search, direct play and progress synced back.
 - **Trakt** scrobbling with Up next and watchlist rows, **AniList** for anime, **Jellyseerr/Overseerr** requests, trailers and "streaming on" for each title, and a **Home Assistant** webhook so your lights can follow along.
 - **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, profiles for each person, kids timer with a parental PIN and age limit, styled anime subtitles, Alexa voice control, phone remote and watch together.
-- **Make it yours**: a theme colour wheel, home rows you can hide and reorder, and a home screen that remembers your place in every row.
+- **Make it yours**: a theme colour wheel, home rows you can hide and reorder, a home screen that remembers your place in every row, and a player you can set up your way: what the remote's held buttons do, the seek jump, the control bar, clock and time left, the Skip button, subtitle fonts and colours, skipping per show, playback speed and the next-episode countdown.
 
 Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
 
