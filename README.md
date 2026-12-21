@@ -10,7 +10,8 @@
 - **Smart search**: typo-proof, by actor or director, or in plain English ("80s sci-fi films", "series like Mindhunter"). Type on your phone or use the keyboard's microphone.
 - **Your own Plex, Jellyfin or Emby library** alongside Stremio: rows, search, direct play and progress synced back.
 - **Trakt** scrobbling with Up next and watchlist rows, **AniList** for anime, **Jellyseerr/Overseerr** requests, trailers and "streaming on" for each title, and a **Home Assistant** webhook so your lights can follow along.
-- **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync, sleep timer, kids timer, phone remote, watch together, and a theme colour wheel.
+- **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, kids timer, phone remote and watch together.
+- **Make it yours**: a theme colour wheel, home rows you can hide and reorder, and a home screen that remembers your place in every row.
 
 Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
 
@@ -33,14 +34,19 @@ Each release has two versions; you only need one.
 
 (The file names still say *skip-player*: Leapframe's old name. Keeping them means existing installs keep updating.)
 
+### Optional extras
+
+In Leapframe's **Settings › Extras**: **Trakt** (enter a code at trakt.tv/activate), **AniList**, **Jellyseerr / Overseerr** and a **Smart home** webhook. Long addresses and keys can be typed on your phone. Note: Trakt sign-in is currently limited to people added to Leapframe's Trakt app (Trakt's free developer tier); everything else works for everyone.
+
 ### Optional: a TMDB key
 
-A free key from [themoviedb.org](https://www.themoviedb.org/settings/api) (*Settings › Accounts › TMDB key*) adds Trending rows, More like this, smarter search and finding the next film in a series. Everything else works without it.
+A free key from [themoviedb.org](https://www.themoviedb.org/settings/api) (*Settings › Accounts › TMDB key*) adds Trending rows, More like this, smarter search, trailers, "streaming on" for each title, requests via Jellyseerr / Overseerr, and finding the next film in a series. Everything else works without it.
 
 ## Help and feedback
 
 - **The guide**: in the app, *Settings › Guide*.
-- **Problems or ideas**: [open an issue](https://github.com/christophyy95/Skip-player-releases/issues). Include your Fire TV model and a photo of *Help & info › Recent problems*. Please don't post photos of *What was detected*: it can contain private links to your accounts.
+- **Screenshots**: *Settings › Take a screenshot* captures the screen you're on and gives you a QR code to save it on your phone.
+- **Problems or ideas**: *Settings › Report a problem* in the app, or [open an issue](https://github.com/christophyy95/Skip-player-releases/issues). Include your Fire TV model and a photo of *Help & info › Recent problems*. Please don't post photos of *What was detected*: it can contain private links to your accounts.
 
 ## Support
 
