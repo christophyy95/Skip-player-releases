@@ -54,8 +54,15 @@ Leapframe is free and every feature works without paying. If you'd like to help 
 
 ## Licence, source code and disclaimers
 
-- Leapframe is free software under the **GNU General Public License v3**, with **no warranty**. Every release includes `leapframe-source.zip`, the complete source code it was built from.
-- Built with AndroidX Media3 (ExoPlayer), ZXing and Jellyfin's Media3 FFmpeg decoder (with FFmpeg). Credits and full licence texts are in the app: *Settings › About & licences*.
-- This product uses the TMDB API but is not endorsed or certified by TMDB. "Streaming on" information is provided by JustWatch.
-- Leapframe isn't affiliated with or endorsed by Stremio, Jellyfin, Emby, Plex, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, IntroDB, AniSkip, Just Player, Netflix or Amazon.
-- **Leapframe doesn't include, host or link to any films, series or streams.** It plays what your own Stremio add-ons and Jellyfin server provide, using your own accounts. What you watch, and whether you have the right to watch it, is your responsibility.
+- **Licence**: Copyright (C) 2026 christophyy95 and the Leapframe contributors. Leapframe is free software under the **GNU General Public License v3**: you can share and change it under its terms. It's provided **"as is", without warranty of any kind**, and you use it at your own risk (sections 15 and 16 of the licence).
+- **Source code**: every release includes `leapframe-source.zip`, the complete source code that build was made from, with the instructions to build it.
+- **Open-source parts**: AndroidX Media3 (ExoPlayer) and AndroidX libraries and ZXing (Apache License 2.0); Jellyfin's Media3 FFmpeg decoder, which includes FFmpeg (GPL v3; its source is at github.com/jellyfin/jellyfin-androidx-media and ffmpeg.org). Credits and the full licence texts are in the app: *Settings › About & licences*.
+- **Data**: This product uses the TMDB API but is not endorsed or certified by TMDB. "Streaming on" information is provided by JustWatch. Skip times come from community databases (IntroDB, SkipDB, AniSkip) and can be wrong; you can fix them.
+- **No content**: Leapframe doesn't include, host or link to any films, series or streams. It plays what your own Stremio add-ons and media server provide, using your own accounts. What you watch, whether you have the right to watch it, and following the terms of the services and add-ons you connect are your responsibility.
+- **Just Player**: the Stremio version uses Just Player's app ID (`com.brouken.player`) only so that Stremio's built-in *Just Player* option opens it. It isn't Just Player and isn't made or endorsed by its developer.
+- **Tips** are voluntary gifts to support development. They aren't payment for the software, support or any warranty, and they don't unlock anything.
+- **Trademarks**: all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
+
+## Privacy
+
+No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB and AniSkip (to look up skip times; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Passwords are never stored; sign-ins, keys and addresses stay on the Fire TV and out of the Stremio backup.
