@@ -1,0 +1,48 @@
+# Privacy policy for Leapframe
+_Last updated: 21 December 2026_
+
+Leapframe is a free, open-source video player for Fire TV, made by christophyy95 and the Leapframe contributors. This policy explains what Leapframe keeps, what it sends and to whom.
+
+## The short version
+Leapframe has no servers of its own, so nothing about you is sent to its developer. It has no ads, tracking or analytics, and no data is sold. Everything Leapframe keeps stays on your Fire TV, apart from the backup it saves in your own Stremio account. It only talks to the services you set up, plus a few public services listed below.
+
+## What Leapframe keeps on your Fire TV
+- Settings, skip times you fix, resume points, the episode you got to, subtitle and sound choices for each show, and this week's watching totals.
+- Profiles: each profile's own settings and watch history. An extra profile that shares another profile's sign-ins keeps its Continue watching and ticks here, on this Fire TV only.
+- Sign-ins and keys: the sign-in key Stremio gives Leapframe (never your password), your home server's sign-in token, and your TMDB, IntroDB, Trakt, AniList, Jellyseerr / Overseerr and smart-home details, if you add them.
+- The parental PIN, kept only as a scrambled code (a hash), never as the PIN itself.
+- Recent problems: the last 40 things that went wrong, in plain words. It stays on the Fire TV unless you choose to share it.
+Uninstalling Leapframe, or Fire TV Settings › Applications › Leapframe › Clear data, deletes all of it.
+
+## Your Stremio backup
+If you sign in to Stremio, Leapframe saves a backup of your skip fixes, resume points and settings as a hidden entry in your own Stremio account, with one entry per profile. Sign-ins, keys, addresses and the parental PIN are never included. Anyone signed in to that Stremio account could read it. Stremio's own privacy policy covers that account.
+
+## What is sent, and to whom
+Leapframe only sends what each feature needs:
+- Stremio (api.strem.io, link.stremio.com, Cinemeta) and the add-ons you install: your sign-in key, your library, progress and watched ticks (from the main profile, or a profile signed in with its own account), titles you search for, and the IMDb ID of what you're looking at, to find streams and details.
+- Your streaming or debrid services, through the links your add-ons provide: the video requests themselves. If "Preload the next episode" is on, the next episode's link is opened about 5 minutes early.
+- Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
+- Skip-time databases (IntroDB, SkipDB, AniSkip, and Jikan to match anime): the IMDb or anime ID, season, episode and running time of what you're playing. Your skip fixes go to IntroDB only if you add your own IntroDB key.
+- TMDB, with your own key: IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
+- OpenSubtitles' Stremio add-on and your subtitle add-ons, when you search for subtitles: the title's IMDb ID, with the season and episode.
+- Trakt and AniList, only if you connect them: what you watch and how far you got.
+- Jellyseerr / Overseerr, only if you connect it: the titles you look at and the ones you request.
+- Your smart-home web address, only if you add one: play, pause and stop events with the title and whether it's a film or an episode.
+- Watch together, only while you use it: "play at 12:34"-style messages through the public ntfy.sh relay, under the session's 6-letter code. Nothing about what you're watching is sent.
+- Image servers (metahub, TMDB, your server): posters and pictures.
+- GitHub: a check for updates, and the update download itself.
+- YouTube: trailers open in the YouTube app, under YouTube's own terms.
+- Phone remote, Type on your phone and screenshots run on your own Wi-Fi, between your phone and the Fire TV. They don't go through the internet.
+Each of these services has its own privacy policy, and Leapframe can't control what they do with what they receive.
+
+## Children
+Leapframe collects nothing about children or anyone else. The kids timer, the parental PIN and the age limit work entirely on the Fire TV. The age limit asks TMDB for a title's rating, using only the title's ID.
+
+## Your choices
+Every connection beyond Stremio and the skip-time databases is optional and can be turned off or signed out of in Settings. Signing out removes that sign-in from the Fire TV. To delete the Stremio backup, remove Leapframe's backup entry from your Stremio account, or ask Stremio to delete your account.
+
+## Security
+Sign-ins stay in Leapframe's private storage on the Fire TV. Stream links can contain your streaming account's key, so don't share photos of Help & info › What was detected. Only install Leapframe from its own update button or is.gd/leapframe.
+
+## Changes and contact
+If this policy changes, the new version comes with the app update and is shown here, with its date. For questions, open an issue at github.com/christophyy95/Skip-player-releases/issues (Help › Report a problem shows a QR code for it).
