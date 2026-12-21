@@ -56,6 +56,6 @@ Leapframe is free and every feature works without paying. If you'd like to help 
 
 - Leapframe is free software under the **GNU General Public License v3**, with **no warranty**. Every release includes `leapframe-source.zip`, the complete source code it was built from.
 - Built with AndroidX Media3 (ExoPlayer), ZXing and Jellyfin's Media3 FFmpeg decoder (with FFmpeg). Credits and full licence texts are in the app: *Settings › About & licences*.
-- This product uses the TMDB API but is not endorsed or certified by TMDB.
+- This product uses the TMDB API but is not endorsed or certified by TMDB. "Streaming on" information is provided by JustWatch.
 - Leapframe isn't affiliated with or endorsed by Stremio, Jellyfin, Emby, Plex, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, IntroDB, AniSkip, Just Player, Netflix or Amazon.
 - **Leapframe doesn't include, host or link to any films, series or streams.** It plays what your own Stremio add-ons and Jellyfin server provide, using your own accounts. What you watch, and whether you have the right to watch it, is your responsibility.
