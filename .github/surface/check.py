@@ -35,7 +35,7 @@ def over_another(f):
     play("avc.mkv", 12); play(f, 12); play("hevc10.mkv", 12); play(f, 12)
 def chain(f):
     """Signed in, from the first source: does an ordinary video play after a 10-bit one failed in the same player?"""
-    sh(f"run-as {APP} sh -c 'mkdir -p shared_prefs; echo \"<map><string name=\\\\\"authKey\\\\\">x</string></map>\" > shared_prefs/skips.xml'")
+    subprocess.run(["adb", "shell", f"run-as {APP} sh -c 'mkdir -p shared_prefs && cat > shared_prefs/skips.xml'"], input=b'<map><string name="authKey">x</string></map>', timeout=30)
     print(sh(f"run-as {APP} cat shared_prefs/skips.xml"))
     play(f + "?1", 60, "--es title 'The Film' --es skipplayer.imdb tt0000001 --es skipplayer.name 'The Film' --ei skipplayer.season 0 --ei skipplayer.episode 0 --ez skipplayer.own true")
 out = []
