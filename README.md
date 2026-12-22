@@ -48,7 +48,7 @@ Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
 </tr>
 </table>
 
-<p align="center"><img src="screenshots/tv-theme.jpg" alt="The theme colour wheel" width="640"><br><sub><b>Pick a colour</b> and the whole app follows.</sub></p>
+<p align="center"><img src="screenshots/tv-theme.jpg" alt="The theme colour wheel on a TV" width="640"> <img src="screenshots/phone-theme.jpg" alt="The theme colour picker on a phone" width="162"><br><sub><b>Pick a colour</b> and the whole app follows: turn the wheel with the remote, or tap and drag on a phone or tablet.</sub></p>
 
 ### On a phone
 
