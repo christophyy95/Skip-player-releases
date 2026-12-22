@@ -76,18 +76,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+      # They're numbered by this workflow's runs, far below the real builds, so the test can check that
+      # an old copy is offered the newer versions
       - name: Build the copies for the simulated devices
         working-directory: leapframe-source
         env:
           SMOKE_TEST: "1"
-          BUILD: ${{ steps.source.outputs.build }}
           TV: ${{ steps.parts.outputs.tv }}
           PHONES: ${{ steps.parts.outputs.phones }}
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/apps"
           build() { # name of the copy
-            GITHUB_RUN_NUMBER=$BUILD gradle assembleJustplayerRelease 2>&1 | tee /tmp/build.log || {
+            gradle assembleJustplayerRelease 2>&1 | tee /tmp/build.log || {
               grep -E '^e: |FAILED|What went wrong' /tmp/build.log | head -9 | sed 's/^/::error::/'
               exit 1
             }
