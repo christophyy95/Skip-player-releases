@@ -1,0 +1,15 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 23.8 MB/s (1511 bytes in 0.000s)
+PASSED       The intro is skipped by itself, from the file's chapters  (40 s)
+PASSED       ◀ undoes a skip, and it isn't skipped again  (32 s)
+PASSED       Put right after undoing: “there's no intro here”  (52 s)
+PASSED       Put right after undoing: “it ended in the wrong place”, then mark the end  (51 s)
+PASSED       Put right after undoing: “always ask first on this show”  (46 s)
+PASSED       Skip button: OK skips; and “leave alone” leaves it alone  (59 s)
+PASSED       Marking an intro by hand, and the next episode uses it  (60 s)
+PASSED       Recap: offered at first, skipped by itself after yesterday's episode  (20 s)
+PASSED       Credits are skipped to the end, and the counts add up  (52 s)
+PASSED       A real show: identified, and its skip times found online  (28 s)
+PASSED       An unknown show isn't taken for a real one  (24 s)
+11 of 11 fine
