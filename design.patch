@@ -1,5 +1,5 @@
 diff --git a/.github/phone/check.py b/.github/phone/check.py
-index 11c43b9..2f1b921 100644
+index 11c43b9..0a003f4 100644
 --- a/.github/phone/check.py
 +++ b/.github/phone/check.py
 @@ -68,6 +68,20 @@ def scroll_to(text):
@@ -72,30 +72,41 @@ index 11c43b9..2f1b921 100644
      find(".*New films", 25)
      time.sleep(3)
      fits()
-@@ -287,6 +308,22 @@ def play_controls():
+@@ -287,6 +308,33 @@ def play_controls():
      wait_state(3, "tapping play didn't play")
  
  
++def two_taps(across, arrows):
++    """Two quick taps, [across] the screen, and the message saying it jumped."""
++    w, h = d.window_size()
++    x, y = int(w * across), int(h * 0.5)
++    for go in range(3):
++        began = time.time()
++        # Not d.double_click: its second tap first waits for the screen to be still, which a playing video never is
++        d.touch.down(x, y).up(x, y).sleep(0.06).down(x, y).up(x, y)
++        took = time.time() - began
++        end = time.time() + 1.2
++        while time.time() < end:
++            if d(textContains=arrows).exists:
++                return True
++        print(f"NOTE    double_tap - no {arrows} after two taps in {took * 1000:.0f} ms", flush=True)
++        time.sleep(6)   # until the controls have gone
++    return False
++
++
 +def double_tap():
 +    """Two quick taps on the right of the picture jump forward, and on the left back."""
 +    time.sleep(6)   # until the controls have gone
-+    w, h = d.window_size()
-+    a = state()[1]
-+    d.double_click(int(w * 0.85), int(h * 0.5), 0.1)
-+    time.sleep(1)
-+    b = state()[1]
-+    need(b - a > 6_000, f"two taps on the right didn't jump forward: {a} ms, then {b} ms")
++    need(two_taps(0.85, "▶▶"), "two taps on the right didn't jump forward")
 +    shot("double-tap")
-+    time.sleep(2)
-+    d.double_click(int(w * 0.15), int(h * 0.5), 0.1)
-+    time.sleep(1)
-+    need(state()[1] < b - 1_000, f"two taps on the left didn't jump back: {b} ms, then {state()[1]} ms")
++    time.sleep(3)
++    need(two_taps(0.15, "◀◀"), "two taps on the left didn't jump back")
 +
 +
  def skip_and_undo():
      """The video's own chapters give it a recap, at the start, and an intro at 1:00."""
      at = state()[1]
-@@ -370,8 +407,12 @@ def kids_timer():
+@@ -370,8 +418,12 @@ def kids_timer():
      d.long_click(int(w * 0.5), int(h * 0.6), 6)
      find("Keep watching.", 5)
      shot("kids-timer-unlocked")
@@ -108,7 +119,7 @@ index 11c43b9..2f1b921 100644
  
  
  def push(name, media, folder="/sdcard/Movies/Leapframe"):
-@@ -412,7 +453,7 @@ def offline_setup():
+@@ -412,7 +464,7 @@ def offline_setup():
      sh(f"am force-stop {APP}")
      sh(f"am start -W -n {APP}/com.skipper.player.BrowseActivity")
      tap("Settings", 25)
@@ -117,7 +128,7 @@ index 11c43b9..2f1b921 100644
      tap("Videos on this device")
      fits()
      shot("device-videos-empty")
-@@ -436,9 +477,14 @@ def offline_setup():
+@@ -436,9 +488,14 @@ def offline_setup():
      else:
          raise AssertionError(f"not matched: {json.dumps(lib)[:300]}")
      need([v["name"] for v in lib["videos"] if not v.get("imdb")] == ["beach day"], "the home video was taken for something else")
@@ -134,7 +145,7 @@ index 11c43b9..2f1b921 100644
      fits()
      shot("on-this-device")
  
-@@ -490,7 +536,7 @@ def offline_play():
+@@ -490,7 +547,7 @@ def offline_play():
      time.sleep(13)           # the countdown
      wait_state(3, "the next episode isn't playing", 20)
      controls()
@@ -143,7 +154,7 @@ index 11c43b9..2f1b921 100644
      leave_player()
  
  
-@@ -523,7 +569,7 @@ def back_online():
+@@ -523,7 +580,7 @@ def back_online():
  
  
  for f in (welcome, settings, home_server, theme, pin, home, held_poster, title_page, search, turned,
@@ -152,8 +163,32 @@ index 11c43b9..2f1b921 100644
            offline_setup, offline_play, back_online, kids_timer):
      step(f)
  print("PROBLEMS: " + ", ".join(problems) if problems else "ALL PASSED")
+diff --git a/.github/tv/check_locked.py b/.github/tv/check_locked.py
+index f40cef9..040c512 100644
+--- a/.github/tv/check_locked.py
++++ b/.github/tv/check_locked.py
+@@ -76,7 +76,7 @@ def switch_on(tv):
+     tv.wait("Use at least", why="a short passphrase was accepted")
+     took = save_copy(tv)
+     tv.note(f"Locking and saving took {took:.0f} s on the simulated TV")
+-    if "On" not in tv.go_to("Locked copy"):
++    if "On" not in tv.go_to("Locked copy of"):      # not the message above, "Locked copy saved"
+         raise Failed("the row doesn't say it's on")
+     tv.picture("locked copy on")
+     kept = account()
+@@ -111,7 +111,9 @@ def bring_back(tv):
+         raise Failed(f"these didn't come back: {', '.join(lost)}")
+     if now.get("authKey") != "auth-two":
+         raise Failed("the new device's own Stremio sign-in was replaced")
+-    tv.press("back", gap=2)
++    tv.press("back", gap=1)      # to the groups, unless the selection is there already
++    if tv.seen(IN_SETTINGS):
++        tv.press("back", gap=2)
+     tv.wait("Zqxv", timeout=30, why="the home server's films didn't show on the home screen")
+     tv.picture("home screen on the new device")
+ 
 diff --git a/.github/tv/check_server.py b/.github/tv/check_server.py
-index d956151..426a10a 100644
+index d956151..68236ab 100644
 --- a/.github/tv/check_server.py
 +++ b/.github/tv/check_server.py
 @@ -102,7 +102,7 @@ def search(tv):
@@ -184,13 +219,13 @@ index d956151..426a10a 100644
 +    tv.wait("Mark as watched", why="Back from the player didn't return to the series")
 +    tv.press("back", gap=2)
 +    tv.press("up", "up", "up", gap=0.6)
-+    top = tv.focused()
++    top = tv.seen(r"Jellyfin\s+·")      # the first heading: the same film can be in two rows
 +    tv.press("down", "down", gap=0.8)
-+    if tv.focused() == top:
++    if tv.seen(r"Jellyfin\s+·") == top:
 +        raise Failed("▼ didn't move down the rows")
 +    tv.press("back", gap=1.2)
-+    if tv.focused() != top:
-+        raise Failed(f"Back from a lower row went to {tv.focused()}, not the top row")
++    if (now := tv.seen(r"Jellyfin\s+·")) != top:
++        raise Failed(f"Back from a lower row went to {now}, not the top row, {top}")
 +    tv.press("left", gap=0.6)
 +    tv.go_to("Settings", ("down",), limit=5)
 +    tv.picture("the menu beside the rows")
@@ -748,6 +783,38 @@ index 70b3dd0..796f7b1 100644
      val limits = listOf(0 to "Off", 8 to "U and PG only", 12 to "Up to 12", 15 to "Up to 15")
  
      fun limitName(age: Int) = limits.firstOrNull { it.first == age }?.second ?: "Up to $age"
+diff --git a/app/src/main/java/com/skipper/player/AniSkip.kt b/app/src/main/java/com/skipper/player/AniSkip.kt
+index dc822a6..f1a13fa 100644
+--- a/app/src/main/java/com/skipper/player/AniSkip.kt
++++ b/app/src/main/java/com/skipper/player/AniSkip.kt
+@@ -6,9 +6,26 @@ import java.net.URLEncoder
+ /**
+  * Optional, for anime: finds the show on MyAnimeList (via the free Jikan API)
+  * and fetches community skip times from AniSkip. Call off the main thread.
++ * Other shows aren't looked up: MyAnimeList would answer with some anime of a similar name, and its times.
+  */
+ object AniSkip {
+-    fun lookup(store: SkipStore, ep: EpisodeInfo, durationMs: Long): List<Segment> {
++    /** Animation from Japan, going by Stremio's catalogue. If it doesn't say where a cartoon is from, that counts. */
++    internal fun isAnime(meta: JSONObject): Boolean {
++        val genres = (meta.optJSONArray("genres") ?: meta.optJSONArray("genre"))?.toString() ?: return true
++        val country = meta.optString("country")
++        return (genres.contains("Animation", ignoreCase = true) || genres.contains("Anime", ignoreCase = true)) &&
++            (country.isBlank() || country == "null" || country.contains("Japan", ignoreCase = true))
++    }
++
++    /** Remembered for each show. True when the catalogue can't be asked. */
++    private fun mayBeAnime(store: SkipStore, imdb: String): Boolean {
++        store.getCached("anime:$imdb")?.let { return it == "yes" }
++        val meta = try { Cinemeta.meta(imdb, movie = false) } catch (e: Exception) { null } ?: return true
++        return isAnime(meta).also { store.putCached("anime:$imdb", if (it) "yes" else "no") }
++    }
++
++    fun lookup(store: SkipStore, imdb: String?, ep: EpisodeInfo, durationMs: Long): List<Segment> {
++        if (imdb != null && !mayBeAnime(store, imdb)) return emptyList()
+         val cacheKey = "mal:${ep.showKey}:${ep.season}"
+         var mal = store.getCached(cacheKey)
+         if (mal == null) {
 diff --git a/app/src/main/java/com/skipper/player/BrowseActivity.kt b/app/src/main/java/com/skipper/player/BrowseActivity.kt
 index 7826b3f..eeb62f3 100644
 --- a/app/src/main/java/com/skipper/player/BrowseActivity.kt
@@ -1750,6 +1817,143 @@ index 61bdced..6f6c246 100644
      private fun showSeasons() {
          if (episodes.isEmpty()) { say("Loading the episode list…"); loadProgress(); return }
          val seasons = episodes.map { it.season }.distinct().sorted()
+diff --git a/app/src/main/java/com/skipper/player/DeviceVideo.kt b/app/src/main/java/com/skipper/player/DeviceVideo.kt
+index a6dd0bb..dd820bc 100644
+--- a/app/src/main/java/com/skipper/player/DeviceVideo.kt
++++ b/app/src/main/java/com/skipper/player/DeviceVideo.kt
+@@ -1,7 +1,9 @@
+ package com.skipper.player
+ 
++import android.app.ActivityManager
+ import android.content.Context
+ import android.content.SharedPreferences
++import android.media.MediaCodec
+ import android.media.MediaCodecInfo.CodecProfileLevel
+ import android.media.MediaCodecList
+ import android.os.Build
+@@ -14,6 +16,7 @@ import androidx.media3.common.util.UnstableApi
+ import androidx.media3.exoplayer.ExoPlaybackException
+ import androidx.media3.exoplayer.mediacodec.MediaCodecDecoderException
+ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
++import androidx.media3.exoplayer.video.MediaCodecVideoDecoderException
+ 
+ /** A kind of picture: "hevc", 2160, 10-bit. [height] is one of 2160, 1080, 720 and 480. */
+ data class VideoKind(val codec: String, val height: Int, val tenBit: Boolean) {
+@@ -27,7 +30,8 @@ enum class Risk { NONE, UNSURE, WONT_PLAY }
+  * What this device's video chip can't play, so those sources aren't picked for it. Tablets and phones
+  * often stop at 1080p, and some say they can play a kind of video and then fail on it. So this goes by
+  * what the chip says, and also by what has failed here: two different files of a kind with none that
+- * worked. On a phone or tablet one 4K file is enough, since 4K looks no better on a screen that size.
++ * worked. A failure only counts once something else has played: when nothing plays, the kind of video isn't
++ * what's wrong. On a phone or tablet one 4K file is enough, since 4K looks no better on a screen that size.
+  */
+ @OptIn(UnstableApi::class)
+ object DeviceVideo {
+@@ -41,7 +45,9 @@ object DeviceVideo {
+     @Synchronized
+     fun init(context: Context) {
+         if (prefs != null) return
+-        val p = context.applicationContext.getSharedPreferences("device_video", Context.MODE_PRIVATE)
++        val p = context.applicationContext.getSharedPreferences("device_video_2", Context.MODE_PRIVATE)
++        // What 1.0.163 to 1.0.165 remembered: they also counted failures that weren't down to the kind of video
++        try { context.applicationContext.deleteSharedPreferences("device_video") } catch (e: Exception) { }
+         prefs = p
+         touch = Touch.on(context)
+         failed = p.all.mapNotNull { (k, v) -> parse(k)?.let { it to (v as? Int ?: 0) } }.toMap()
+@@ -56,10 +62,19 @@ object DeviceVideo {
+         h.toIntOrNull()?.let { VideoKind(c, it, t == "true") }
+     }
+ 
+-    /** Kinds whose decoder chip says it can't manage 4K, or 4K in 10-bit (which HDR needs). With no chip for a kind at all, nothing is assumed. */
++    /** Kinds no decoder here takes in 10-bit, and kinds whose chip says it can't manage 4K, or 4K in 10-bit (which HDR needs). With no chip for a kind at all, nothing is assumed. */
+     private fun chipLimits(): List<VideoKind> {
+         val all = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder }
+-        return listOf("hevc" to MimeTypes.VIDEO_H265, "avc" to MimeTypes.VIDEO_H264, "av1" to MimeTypes.VIDEO_AV1).mapNotNull { (codec, mime) ->
++        // 10-bit at any size: here Android's own decoders count too. Many phones and tablets have none for it, and
++        // say so; the player would try regardless and fail on every one
++        val noTenBit = listOf(
++            Triple("hevc", MimeTypes.VIDEO_H265, TEN_BIT_HEVC),
++            Triple("avc", MimeTypes.VIDEO_H264, setOf(CodecProfileLevel.AVCProfileHigh10)),
++        ).filter { (_, mime, profiles) ->
++            all.filter { d -> d.supportedTypes.any { it.equals(mime, ignoreCase = true) } }
++                .none { d -> d.getCapabilitiesForType(mime).profileLevels.any { it.profile in profiles } }
++        }.map { (codec, _, _) -> VideoKind(codec, 480, true) }
++        return noTenBit + listOf("hevc" to MimeTypes.VIDEO_H265, "avc" to MimeTypes.VIDEO_H264, "av1" to MimeTypes.VIDEO_AV1).mapNotNull { (codec, mime) ->
+             val chips = all.filter { d ->
+                 d.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
+                     if (Build.VERSION.SDK_INT >= 29) d.isHardwareAccelerated
+@@ -77,6 +92,9 @@ object DeviceVideo {
+ 
+     fun limits(): List<VideoKind> = tooBig + failed.filter { (k, n) -> n >= if (touch && k.height == 2160) 1 else 2 }.keys
+ 
++    /** Known not to play here, so there's nothing to gain by trying again. */
++    fun cannotPlay(k: VideoKind): Boolean = limits().any { it.codec == k.codec && k.height >= it.height && (k.tenBit || !it.tenBit) }
++
+     /** The chip failed on this kind of video. The same file failing again tells us nothing new. */
+     @Synchronized
+     fun noteFailed(k: VideoKind, url: String) {
+@@ -107,6 +125,8 @@ object DeviceVideo {
+             when {
+                 codec != null && codec != l.codec -> Risk.NONE
+                 height in 1 until l.height -> Risk.NONE
++                // 10-bit H.264 is rare enough (mostly anime) that it gets a mention when it is
++                l.codec == "avc" && codec == "avc" && l.tenBit && !tenBit -> Risk.NONE
+                 codec == null || height == 0 || (l.tenBit && !tenBit) -> Risk.UNSURE
+                 else -> Risk.WONT_PLAY
+             }
+@@ -127,7 +147,8 @@ object DeviceVideo {
+         val tenBit = f.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION ||
+             transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG ||
+             (f.colorInfo?.lumaBitdepth ?: 0) >= 10 ||
+-            (codec == "hevc" && f.codecs?.split('.')?.getOrNull(1) == "2")
++            (codec == "hevc" && f.codecs?.split('.')?.getOrNull(1) == "2") ||
++            (codec == "avc" && f.codecs?.split('.')?.getOrNull(1)?.startsWith("6E", ignoreCase = true) == true)
+         return VideoKind(codec, bucket(f.width, f.height), tenBit)
+     }
+ 
+@@ -154,6 +175,28 @@ object DeviceVideo {
+     fun chipFailed(e: PlaybackException): Boolean =
+         (e.cause as? MediaCodecDecoderException)?.codecInfo?.softwareOnly == false
+ 
++    /** The screen the picture was going to had already gone. */
++    fun screenGone(e: PlaybackException): Boolean = (e.cause as? MediaCodecVideoDecoderException)?.isSurfaceValid == false
++
++    /** What Android itself said about the failure, for the problem log. "Decoder failed" alone says nothing. */
++    fun detail(context: Context, e: PlaybackException): String {
++        val failure = e.cause as? MediaCodecDecoderException
++        val root = generateSequence(e.cause) { it.cause }.take(6).lastOrNull()
++        val codec = root as? MediaCodec.CodecException
++        val at = root?.stackTrace?.firstOrNull { it.className == "android.media.MediaCodec" }?.methodName
++        val memory = ActivityManager.MemoryInfo()
++        try { (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory) } catch (x: Exception) { }
++        return listOfNotNull(
++            failure?.codecInfo?.name,
++            codec?.let { "error 0x${Integer.toHexString(it.errorCode)}" + (if (it.isTransient) " (passing)" else "") + (if (it.isRecoverable) " (recoverable)" else "") },
++            root?.let { r -> r.javaClass.simpleName + (r.message?.takeIf { it.isNotBlank() }?.let { ": " + it.take(90) } ?: "") },
++            codec?.diagnosticInfo?.takeIf { it.isNotBlank() }?.take(60),
++            at?.let { "in $it" },
++            if (screenGone(e)) "screen gone" else null,
++            if (memory.availMem > 0) "${memory.availMem / (1024 * 1024)} MB free" + (if (memory.lowMemory) ", low" else "") else null,
++        ).joinToString("; ")
++    }
++
+     /** The usual decoders, with Android's own (software) ones first while [software] says so. */
+     fun selector(software: () -> Boolean) = MediaCodecSelector { mime, secure, tunneling ->
+         val list = MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunneling)
+diff --git a/app/src/main/java/com/skipper/player/Drift.kt b/app/src/main/java/com/skipper/player/Drift.kt
+index 1d90344..e395707 100644
+--- a/app/src/main/java/com/skipper/player/Drift.kt
++++ b/app/src/main/java/com/skipper/player/Drift.kt
+@@ -78,7 +78,8 @@ internal fun PlayerActivity.checkDrift() {
+ 
+     val rate = Drift.ratePerHour()
+     if (abs(rate) > abs(Drift.worstRatePerHour)) Drift.worstRatePerHour = rate
+-    if (!Drift.loggedThisVideo) {
++    // A one-off slip in the first two minutes is put right below without a mention: only a clock that runs slow is worth listing
++    if (!Drift.loggedThisVideo && rate != 0L) {
+         Drift.loggedThisVideo = true
+         ProblemLog.add("Sound and picture drifted ${total} ms apart (about ${rate} ms an hour; sound ${audioOutput.ifEmpty { "output unknown" }}, ${audioDecoder.ifEmpty { "passthrough" }})." +
+             if (store.keepInSync) " Lined up again by Keep sound and picture together." else " Keep sound and picture together is off.")
 diff --git a/app/src/main/java/com/skipper/player/Images.kt b/app/src/main/java/com/skipper/player/Images.kt
 index 5bb9163..a047975 100644
 --- a/app/src/main/java/com/skipper/player/Images.kt
@@ -2851,6 +3055,19 @@ index 0000000..8d818d6
 +        }
 +    }
 +}
+diff --git a/app/src/main/java/com/skipper/player/OnDevice.kt b/app/src/main/java/com/skipper/player/OnDevice.kt
+index 01a04d1..8c73af0 100644
+--- a/app/src/main/java/com/skipper/player/OnDevice.kt
++++ b/app/src/main/java/com/skipper/player/OnDevice.kt
+@@ -326,7 +326,7 @@ object OnDevice {
+             val length = v.durationMs.takeIf { it > 0 } ?: length(store.app, v.uri)
+             val id = v.imdb
+             val sources = (if (id != null) SkipSources.sources(id, v.season, v.episode, length) else emptyList()) +
+-                (if (id != null && store.animeLookups && !v.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, v.info, length) }) else emptyList())
++                (if (id != null && store.animeLookups && !v.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, v.info, length) }) else emptyList())
+             val a = SkipSources.fetch(sources)
+             if (a.failed.isNotEmpty() && !Net.online(store.app)) break
+             change(v.uri) { it.copy(
 diff --git a/app/src/main/java/com/skipper/player/OwnScreens.kt b/app/src/main/java/com/skipper/player/OwnScreens.kt
 index ae06b78..4247b06 100644
 --- a/app/src/main/java/com/skipper/player/OwnScreens.kt
@@ -2887,10 +3104,27 @@ index 79b4f6b..dd3ed4b 100644
                  }
              }
 diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
-index f9d8d34..c656401 100644
+index f9d8d34..d76c13f 100644
 --- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
 +++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
-@@ -187,6 +187,7 @@ open class PlayerActivity : Activity() {
+@@ -155,6 +155,16 @@ open class PlayerActivity : Activity() {
+     internal var switchingSource = false
+     /** Sources given up on because this device couldn't decode the picture, for the video being watched. */
+     private var decodeSwitches = 0
++    /** The kinds that failed since something last played, with the file: remembered once something else plays. */
++    private val suspects = mutableListOf<Pair<VideoKind, String>>()
++    /** This file has had its second go, with everything started afresh. */
++    private var startedAfresh = false
++    /** The picture stopped because the screen it was on went away: go on when it's back (true: playing). */
++    private var goOnWhenShown: Boolean? = null
++    private var screenLosses = 0
++    private var onScreen = false
++    /** How long this source has been playing, in ticks. */
++    private var sourceTicks = 0
+     /** How long the video chip has been playing this source, in ticks: a minute shows it can manage it. */
+     private var chipTicks = 0
+     /** On while a file the video chip failed on is being played with Android's own decoder instead. */
+@@ -187,6 +197,7 @@ open class PlayerActivity : Activity() {
      internal var assView: View? = null
      internal var kidsView: View? = null
      internal var kidsBar: android.widget.ProgressBar? = null
@@ -2898,7 +3132,7 @@ index f9d8d34..c656401 100644
      internal var kidsPendingMs = 0L
      internal var holdFired = false
      internal var lastKeyAt = 0L
-@@ -266,8 +267,8 @@ open class PlayerActivity : Activity() {
+@@ -266,8 +277,8 @@ open class PlayerActivity : Activity() {
          Theme.register(this)
          DiskCache.init(this)
          setContentView(R.layout.activity_player)
@@ -2908,7 +3142,7 @@ index f9d8d34..c656401 100644
          skipButton = findViewById(R.id.skip_button)
          menuButton = findViewById(R.id.menu_button)
          toastView = findViewById(R.id.toast)
-@@ -904,7 +905,10 @@ open class PlayerActivity : Activity() {
+@@ -904,7 +915,10 @@ open class PlayerActivity : Activity() {
              val x = (w * mx.coerceIn(0, MARGIN_MAX) * 0.0025f).toInt()
              val y = (h * my.coerceIn(0, MARGIN_MAX) * 0.0025f).toInt()
              root.setPadding(x, y, x, y)
@@ -2920,7 +3154,158 @@ index f9d8d34..c656401 100644
              playerView.subtitleView?.setPadding(x, y, x, y)
          }
      }
-@@ -1264,8 +1268,9 @@ open class PlayerActivity : Activity() {
+@@ -1003,18 +1017,24 @@ open class PlayerActivity : Activity() {
+             retriesForThisSource++
+             toast("Connection problem, retrying… ($retriesForThisSource)")
+             handler.postDelayed({
+-                player?.let { it.seekTo(lastGoodPosition); it.prepare(); it.play() }
++                player?.let { it.seekTo(lastGoodPosition); it.prepare(); if (onScreen) it.play() }
+             }, 2500L * retriesForThisSource)
+             return
+         }
+         val kind = DeviceVideo.failedKind(error)
+         val what = kind?.let { " [$it]" } ?: ""
+-        if (kind != null && !softwareVideo) {
+-            DeviceVideo.noteFailed(kind, rawUri.toString())
++        // The decoder had already stopped when the player next used it, so what it was playing isn't said: starting afresh tells
++        val stopped = error.errorCode == PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK
++        val why = if (kind != null || stopped) " (${DeviceVideo.detail(this, error)})" else cause
++        // A kind this device has no decoder for goes straight to another source
++        val hopeless = kind != null && DeviceVideo.cannotPlay(kind)
++        if ((stopped || (kind != null && !hopeless)) && recoverPicture(error, "$where$what", why)) return
++        if (kind != null && !hopeless && !softwareVideo) {
++            suspects += kind to rawUri.toString()
+             // Up to 1080p, Android can usually decode the picture itself, without the video chip: same file, same place
+             if (kind.height <= 1080 && DeviceVideo.chipFailed(error)) {
+                 softwareVideo = true
+-                ProblemLog.add("The video chip failed on $where$what: ${error.errorCodeName}$cause. Trying without it.")
++                ProblemLog.add("The video chip failed on $where$what$why. Trying without it.")
+                 toast("The video chip couldn't play this. Trying another way…", 4000)
+                 p.seekTo(lastGoodPosition)
+                 p.prepare()
+@@ -1022,14 +1042,17 @@ open class PlayerActivity : Activity() {
+             }
+         }
+         store.count(Health.STREAM_FAILED)
+-        // Another source can fail the same way, so a picture this device can't decode gets a few goes
+-        val again = if (kind != null) decodeSwitches++ < 4 else !switchingSource
++        // Android's own decoder failed too, on an ordinary size
++        val bothFailed = kind != null && softwareVideo && !hopeless
++        // Another source can fail the same way, so a picture this device can't decode gets two more goes
++        val again = if (kind != null) decodeSwitches++ < 2 else !switchingSource
+         if (canFindSources() && again) {
+-            ProblemLog.add("Stream failed on $where$what: ${error.errorCodeName}$cause. Switched to another source.")
++            ProblemLog.add("Stream failed on $where$what: ${error.errorCodeName}$why. Switched to another source.")
+             toast("This source failed: ${StreamFault.words(error)}. Finding another…", 6000)
+             switchToNextBestSource(playableOnly = kind != null)
+         } else {
+-            ProblemLog.add("Couldn't play ${info?.label ?: "this"} from $where$what: ${error.errorCodeName}$cause")
++            ProblemLog.add("Couldn't play ${info?.label ?: "this"} from $where$what: ${error.errorCodeName}$why")
++            if (bothFailed && own == null) { offerFreshStart(); return }
+             toast(if (own != null) (if (network) "Couldn't open this file. Has it been moved, or its SD card taken out?" else "This device couldn't play this file: ${StreamFault.words(error)}.")
+                 else "Couldn't play this: ${StreamFault.words(error)}. Press Back to return to Stremio.", 10000)
+         }
+@@ -1044,20 +1067,81 @@ open class PlayerActivity : Activity() {
+         return Stremio.findStreams(auth, imdb, season, episode, ref)
+     }
+ 
++    /**
++     * The first things to try when the picture stops, before blaming the video: wait for the screen if it has
++     * gone (the app was left, or the tablet locked), or else start the same file once more with a new player
++     * and a new surface to draw on. False when that's been done.
++     */
++    private fun recoverPicture(error: PlaybackException, where: String, why: String): Boolean {
++        val p = player ?: return false
++        val surface = (playerView.videoSurfaceView as? android.view.SurfaceView)?.holder?.surface
++        val gone = DeviceVideo.screenGone(error) || surface?.isValid == false
++        if (!onScreen || (gone && screenLosses < 3)) {
++            screenLosses++
++            ProblemLog.add("The picture stopped on $where because its screen went away$why. Going on when it's back.")
++            goOnWhenShown = onScreen && p.playWhenReady
++            if (onScreen) handler.postDelayed(goOn, 700)
++            return true
++        }
++        if (startedAfresh) return false
++        startedAfresh = true
++        ProblemLog.add("The picture stopped on $where$why. Starting it afresh.")
++        val playing = p.playWhenReady
++        val view = playerView.videoSurfaceView
++        view?.visibility = View.GONE   // Android makes a new surface when it's shown again
++        handler.postDelayed({
++            view?.visibility = View.VISIBLE
++            val uri = rawUri
++            if (uri == null || player !== p || isFinishing) return@postDelayed
++            endMediaSession()
++            p.release()
++            player = null
++            startPlayer(uri, lastGoodPosition)
++            if (!playing || !onScreen) player?.playWhenReady = false
++        }, 500)
++        return true
++    }
++
++    /** Carries on after the screen went away and came back. */
++    private val goOn = Runnable {
++        val playing = goOnWhenShown
++        if (playing != null && onScreen) {
++            goOnWhenShown = null
++            player?.let { it.seekTo(lastGoodPosition); it.playWhenReady = playing && !ageHold && !kidsLocked; it.prepare() }
++        }
++    }
++
++    /** Nothing decodes, by chip or without, whichever file it is. Trying more sources won't help. */
++    private fun offerFreshStart() = Sheet.message(this, "This device's video decoder has stopped",
++        "The picture couldn't be decoded with the video chip or without it, so the file probably isn't the cause. Try again, and if it keeps happening, restart this device.",
++        eyebrow = "Playback",
++        buttons = listOf("Try again" to {
++            decodeSwitches = 0
++            newSource()
++            player?.let { it.seekTo(lastGoodPosition); it.prepare(); it.play() }
++        }, "Close" to {}))
++
+     /** A different file is about to play: back to the video chip, which hasn't been tried on it. */
+     private fun newSource() {
+         softwareVideo = false
+         chipTicks = 0
++        sourceTicks = 0
++        startedAfresh = false
++        screenLosses = 0
++        goOnWhenShown = null
+     }
+ 
+     /** With [playableOnly], leaves out the kinds of video this device is known to fail on. */
+     internal fun switchToNextBestSource(playableOnly: Boolean = false) {
+         val ep = info ?: return
++        // Try a different kind next. A TV gets one more of the same first: 4K is worth having there, and one file can be damaged
++        val avoid = if (softwareVideo || Touch.on(this)) suspects.map { it.first } else emptyList()
+         switchingSource = true
+         Thread {
+             var why: String? = null
+             val option = try { fetchStreams(ep.season, ep.episode)
+                 .filter { it.url !in triedUrls }
++                .sortedBy { DeviceVideo.risk(it.text.ifEmpty { it.label }, avoid) }
+                 .also { left -> if (playableOnly && left.isNotEmpty() && left.all { it.deviceLabel != null }) why = "The other sources are kinds of video this device can't play." }
+                 .firstOrNull { !playableOnly || it.deviceLabel == null } } catch (e: Exception) {
+                 why = Trouble.line(Trouble.of(e))
+@@ -1087,7 +1171,7 @@ open class PlayerActivity : Activity() {
+         lastSeekAt = System.currentTimeMillis()
+         p.setMediaItem(MediaItem.fromUri(uri), positionMs)
+         p.prepare()
+-        p.playWhenReady = true
++        p.playWhenReady = onScreen   // a fallback found after the app was left mustn't start talking by itself
+         toast("Playing from ${option.addon}: ${option.label.take(60)}", 4000)
+     }
+ 
+@@ -1183,7 +1267,7 @@ open class PlayerActivity : Activity() {
+             }
+             if (id != null) loadDetails(id, ep) { post(it) }
+             val sources = (if (id != null) SkipSources.sources(id, ep.season, ep.episode, dur) else emptyList()) +
+-                (if (store.animeLookups && !ep.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, ep, dur) }) else emptyList())
++                (if (store.animeLookups && !ep.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, ep, dur) }) else emptyList())
+             val answer = SkipSources.fetch(sources) { a -> post { useOnline(a) } }
+             val failed = (if (searchFailed != null) listOf("Stremio's catalogue") else emptyList()) + answer.failed
+             if (failed.isNotEmpty() && retry == 0)
+@@ -1264,8 +1348,9 @@ open class PlayerActivity : Activity() {
              lastProgressSync = nowTick
          }
          // Kids timer
@@ -2931,7 +3316,20 @@ index f9d8d34..c656401 100644
              if (store.kidsDay != day) { store.kidsDay = day; store.kidsUsedMs = 0; kidsPendingMs = 0 }
              if (p.isPlaying) kidsPendingMs += delta
              if (kidsPendingMs > 10_000) { store.kidsUsedMs += kidsPendingMs; kidsPendingMs = 0 }
-@@ -2497,6 +2502,7 @@ open class PlayerActivity : Activity() {
+@@ -1306,6 +1391,12 @@ open class PlayerActivity : Activity() {
+         if (dur <= 0) return
+         val pos = p.currentPosition
+         if (p.playbackState == Player.STATE_READY) lastGoodPosition = pos
++        // Ten seconds of another kind playing shows the decoders work, so what failed before it was down to the video
++        if (p.isPlaying && ++sourceTicks == 25 && suspects.isNotEmpty()) {
++            val now = DeviceVideo.kind(p.videoFormat)
++            suspects.filter { it.first != now }.forEach { (k, url) -> DeviceVideo.noteFailed(k, url) }
++            suspects.clear()
++        }
+         if (!softwareVideo && p.isPlaying && ++chipTicks == 150) DeviceVideo.kind(p.videoFormat)?.let { DeviceVideo.notePlayed(it) }
+         // Remember you've watched this episode once you're past halfway (used for smart recap skipping)
+         if (!stremioTicked && pos > dur * 9 / 10) tickWatchedInStremio()
+@@ -2497,6 +2588,7 @@ open class PlayerActivity : Activity() {
              hidePauseMore()
              if (pauseShown) {
                  pauseShown = false
@@ -2939,7 +3337,7 @@ index f9d8d34..c656401 100644
                  pauseInfo.animate().alpha(0f).setDuration(160).withEndAction { if (!pauseShown) pauseInfo.visibility = View.GONE }.start()
                  scrim.animate().alpha(0f).setDuration(160).withEndAction { if (!pauseShown) scrim.visibility = View.GONE }.start()
                  // Backstop: if the fade is ever interrupted, the details still go once playing
-@@ -2513,6 +2519,7 @@ open class PlayerActivity : Activity() {
+@@ -2513,6 +2605,7 @@ open class PlayerActivity : Activity() {
              if (pauseInfo.visibility != View.VISIBLE) { pauseInfo.alpha = 0f; scrim.alpha = 0f }
              pauseInfo.visibility = View.VISIBLE
              scrim.visibility = View.VISIBLE
@@ -2947,7 +3345,7 @@ index f9d8d34..c656401 100644
              pauseInfo.animate().alpha(1f).setDuration(200).start()
              // Controls & look › darken the picture: None, Light, Standard (as always) or Strong
              val shade = store.pauseShade.coerceIn(0, 3)
-@@ -2542,8 +2549,17 @@ open class PlayerActivity : Activity() {
+@@ -2542,8 +2635,17 @@ open class PlayerActivity : Activity() {
          pauseOverview.visibility = if (overview.isNullOrBlank()) View.GONE else View.VISIBLE
      }
  
@@ -2965,7 +3363,24 @@ index f9d8d34..c656401 100644
          pauseInfo.animate().cancel()
          pauseInfo.visibility = View.GONE
          findViewById<View>(R.id.pause_scrim)?.let { it.animate().cancel(); it.visibility = View.GONE }
-@@ -2766,15 +2782,16 @@ open class PlayerActivity : Activity() {
+@@ -2707,6 +2809,8 @@ open class PlayerActivity : Activity() {
+ 
+     override fun onStart() {
+         super.onStart()
++        onScreen = true
++        if (goOnWhenShown != null) handler.postDelayed(goOn, 700)   // once there's a surface again
+         RemoteServer.handler = remoteHandler
+         RemoteServer.start()
+         Together.listener = togetherListener
+@@ -2717,6 +2821,7 @@ open class PlayerActivity : Activity() {
+ 
+     override fun onStop() {
+         super.onStop()
++        onScreen = false
+         // Another video may have opened over this one and taken these over already: then they're not ours to stop
+         if (RemoteServer.handler === remoteHandler) {
+             RemoteServer.handler = null
+@@ -2766,15 +2871,16 @@ open class PlayerActivity : Activity() {
          const val DEFAULT_MARGIN = 20
  
          /** The "Recent problems" list, newest first, with a Clear button. */
@@ -2985,7 +3400,7 @@ index f9d8d34..c656401 100644
                  ),
              )
          }
-@@ -2791,6 +2808,11 @@ open class PlayerActivity : Activity() {
+@@ -2791,6 +2897,11 @@ open class PlayerActivity : Activity() {
          // A menu covers half the screen and dims the rest, so the message goes on the menu
          Sheet.top()?.let { it.say(msg, max(ms, 4000L)); return }
          toastView.text = Touch.words(this, msg)
@@ -4276,6 +4691,50 @@ index 1a35d4d..b213176 100644
 +    <!-- The line under a Settings group's name -->
 +    <item name="sp_summary" type="id" />
  </resources>
+diff --git a/app/src/test/java/com/skipper/player/AniSkipTest.kt b/app/src/test/java/com/skipper/player/AniSkipTest.kt
+new file mode 100644
+index 0000000..33229e2
+--- /dev/null
++++ b/app/src/test/java/com/skipper/player/AniSkipTest.kt
+@@ -0,0 +1,19 @@
++package com.skipper.player
++
++import org.json.JSONObject
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++/** Only anime is looked up on AniSkip. */
++class AniSkipTest {
++    @Test fun onlyAnime() {
++        for ((meta, anime) in listOf(
++            """{"genres":["Comedy"],"country":"United States"}""" to false,
++            """{"genres":["Animation","Comedy"],"country":"United States"}""" to false,
++            """{"genres":["Animation","Action"],"country":"Japan"}""" to true,
++            """{"genre":["Animation","Action"],"country":"Japan, United States"}""" to true,
++            """{"genres":["Animation"]}""" to true,
++            """{"name":"Nothing known"}""" to true,
++        )) assertEquals(meta, anime, AniSkip.isAnime(JSONObject(meta)))
++    }
++}
+diff --git a/app/src/test/java/com/skipper/player/DeviceVideoTest.kt b/app/src/test/java/com/skipper/player/DeviceVideoTest.kt
+index cad3353..a0d5ae9 100644
+--- a/app/src/test/java/com/skipper/player/DeviceVideoTest.kt
++++ b/app/src/test/java/com/skipper/player/DeviceVideoTest.kt
+@@ -39,6 +39,14 @@ class DeviceVideoTest {
+         assertEquals(listOf("4k", "unsure", "hd", "download"), Stremio.rank(list, emptyList()).map { it.url })
+     }
+ 
++    @Test fun noTenBitAtAll() {
++        val limits = listOf(VideoKind("hevc", 480, true), VideoKind("avc", 480, true))
++        assertEquals(Risk.WONT_PLAY, DeviceVideo.risk("The.Show.S02E03.1080p.x265.10bit", limits))
++        assertEquals(Risk.UNSURE, DeviceVideo.risk("The.Show.S02E03.1080p.x265", limits))
++        assertEquals(Risk.NONE, DeviceVideo.risk("The.Show.S02E03.1080p.x264", limits))
++        assertEquals(Risk.WONT_PLAY, DeviceVideo.risk("[Group] The Show 03 1080p x264 10bit", limits))
++    }
++
+     @Test fun croppedFilms() {
+         assertEquals(2160, DeviceVideo.bucket(3840, 1600))
+         assertEquals(1080, DeviceVideo.bucket(1920, 800))
 diff --git a/app/src/test/java/com/skipper/player/ProblemLogTest.kt b/app/src/test/java/com/skipper/player/ProblemLogTest.kt
 new file mode 100644
 index 0000000..bc7888e
