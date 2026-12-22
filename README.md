@@ -54,7 +54,7 @@ Each release has two versions; you only need one.
 
 ### Optional extras
 
-In Leapframe's **Settings › Extras**: **Trakt** (enter a code at trakt.tv/activate), **AniList**, **Jellyseerr / Overseerr** and a **Smart home** webhook. Long addresses and keys can be typed on your phone. Note: Trakt sign-in is currently limited to people added to Leapframe's Trakt app (Trakt's free developer tier); everything else works for everyone.
+In Leapframe's **Settings › Accounts**: **Trakt** (enter a code at trakt.tv/activate), **AniList**, **Jellyseerr / Overseerr** and a **Smart home** webhook. Long addresses and keys can be typed on your phone. Note: Trakt sign-in is currently limited to people added to Leapframe's Trakt app (Trakt's free developer tier); everything else works for everyone.
 
 ### Optional: a TMDB key
 
@@ -62,13 +62,13 @@ A free key from [themoviedb.org](https://www.themoviedb.org/settings/api) (*Sett
 
 ## Help and feedback
 
-- **The guide**: in the app, *Settings › Guide*.
-- **Screenshots**: *Settings › Take a screenshot* captures the screen you're on and gives you a QR code to save it on your phone.
-- **Problems or ideas**: *Settings › Report a problem* in the app, or [open an issue](https://github.com/christophyy95/Skip-player-releases/issues). Include your Fire TV, phone or tablet model and a photo of *Help & info › Recent problems*. Please don't post photos of *What was detected*: it can contain private links to your accounts.
+- **The guide**: in the app, *Settings › Help & about › Guide*.
+- **Screenshots**: *Settings › Help & about › Take a screenshot* captures the screen you're on and gives you a QR code to save it on your phone.
+- **Problems or ideas**: *Settings › Help & about › Report a problem* in the app, or [open an issue](https://github.com/christophyy95/Skip-player-releases/issues). Include your Fire TV, phone or tablet model and a photo of *Help & info › Recent problems*. Please don't post photos of *What was detected*: it can contain private links to your accounts.
 
 ## Support
 
-Leapframe is free and every feature works without paying. If you'd like to help fund it, you can [leave an optional tip](https://buymeacoffee.com/christophyy) (also in the app: *Settings › Support Leapframe*). It doesn't unlock anything.
+Leapframe is free and every feature works without paying. If you'd like to help fund it, you can [leave an optional tip](https://buymeacoffee.com/christophyy) (also in the app: *Settings › Help & about › Support Leapframe*). It doesn't unlock anything.
 
 ## Licence, source code and disclaimers
 
@@ -83,4 +83,4 @@ Leapframe is free and every feature works without paying. If you'd like to help 
 
 ## Privacy
 
-No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB and AniSkip (to look up skip times; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only, and the age limit asks TMDB for a title's rating. Passwords are never stored; sign-ins, keys, addresses and the parental PIN (kept only as a scrambled code) stay on the Fire TV and out of the Stremio backup, unless you turn on the locked copy, which is encrypted with your own passphrase. Profiles keep their own watch history on the Fire TV. The full [privacy policy](PRIVACY.md) is also in the app: *Settings › Privacy policy*.
+No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB and AniSkip (to look up skip times; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only, and the age limit asks TMDB for a title's rating. Passwords are never stored; sign-ins, keys, addresses and the parental PIN (kept only as a scrambled code) stay on the Fire TV and out of the Stremio backup, unless you turn on the locked copy, which is encrypted with your own passphrase. Profiles keep their own watch history on the Fire TV. The full [privacy policy](PRIVACY.md) is also in the app: *Settings › Help & about › Privacy policy*.
