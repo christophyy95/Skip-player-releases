@@ -1,0 +1,82 @@
+{
+ "group": "player",
+ "results": [
+  {
+   "name": "First video shows the shortcuts once",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 29
+  },
+  {
+   "name": "Remote: jump, pause, controls, media keys and Back",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 48
+  },
+  {
+   "name": "Resumes where you stopped, and can start from the beginning",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 32
+  },
+  {
+   "name": "Subtitles: on, off, language, styled signs, and remembered",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 143
+  },
+  {
+   "name": "Sound tracks: choose one, and the show remembers it",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 78
+  },
+  {
+   "name": "Picture and sound formats",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "hevc_ac3.mkv: Now playing: 640x360 hevc · audio ac3 6ch (und)",
+    "vp9_opus.webm: Now playing: 640x360 x-vnd.on2.vp9 · audio opus 1ch (und)",
+    "h264_eac3.mkv: Now playing: 640x360 avc · audio eac3 6ch (und)",
+    "h264_dts.mkv: Now playing: 640x360 avc · audio vnd.dts 6ch (und)",
+    "h264_truehd.mkv: Now playing: 640x360 avc · audio true-hd 6ch (und)",
+    "h264_flac.mkv: Now playing: 640x360 avc · audio flac 1ch (und)",
+    "h264_mp3.mp4: Now playing: 640x360 24.000fps avc · audio mpeg 1ch (und)",
+    "stream.m3u8: Now playing: 640x360 avc · audio mp4a-latm 1ch"
+   ],
+   "seconds": 183
+  },
+  {
+   "name": "Faults: a missing file, a page instead of a video, and a dropped connection",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "Couldn't play this: this link has expired or the file is gone (404). Press Back to return to Stremio.",
+    "Couldn't play this: this link isn't a video, or the file is damaged. Press Back to return to Stremio.",
+    "5 requests to get through a connection that dropped 3 times"
+   ],
+   "seconds": 41
+  },
+  {
+   "name": "Phone remote: the page answers and its buttons work",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 31
+  }
+ ]
+}

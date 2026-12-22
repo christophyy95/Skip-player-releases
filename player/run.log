@@ -1,0 +1,35 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 14.9 MB/s (1511 bytes in 0.000s)
+PASSED       First video shows the shortcuts once  (29 s)
+PASSED       Remote: jump, pause, controls, media keys and Back  (48 s)
+PASSED       Resumes where you stopped, and can start from the beginning  (32 s)
+PASSED       Subtitles: on, off, language, styled signs, and remembered  (143 s)
+PASSED       Sound tracks: choose one, and the show remembers it  (78 s)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 51734)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 498, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/socket.py", line 725, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+PASSED       Picture and sound formats  (183 s)
+PASSED       Faults: a missing file, a page instead of a video, and a dropped connection  (41 s)
+PASSED       Phone remote: the page answers and its buttons work  (31 s)
+8 of 8 fine
