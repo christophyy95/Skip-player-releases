@@ -21,7 +21,7 @@ If you sign in to Stremio, Leapframe saves a backup of your skip fixes, resume p
 
 ## The locked copy of keys and sign-ins
 This is off unless you turn it on. It lets a new device get your details back. Leapframe then also saves, as a second hidden entry in your own Stremio account: your home server's address and sign-in, your TMDB and IntroDB keys, your AniList, Jellyseerr / Overseerr and smart-home details, the names of your profiles and any separate Stremio sign-ins they use, and your parental PINs (as scrambled codes) and age limits. Trakt is never included.
-The copy is encrypted on your device (AES-256) with a key made from your passphrase before it's sent. The passphrase is never sent or saved; each device you open the copy on keeps only the key made from it. Without the passphrase, neither Stremio nor anyone signed in to your account can read the contents, so choose one that's hard to guess. They could still see that the entry exists, or delete it. Settings › Locked copy of keys and sign-ins turns it off, or empties the entry in your account.
+The copy is encrypted on your device (AES-256) with a key made from your passphrase before it's sent. The passphrase is never sent or saved; each device you open the copy on keeps only the key made from it. Without the passphrase, neither Stremio nor anyone signed in to your account can read the contents, so choose one that's hard to guess. They could still see that the entry exists, or delete it. Settings › Backup & data › Locked copy of keys and sign-ins turns it off, or empties the entry in your account.
 
 ## What is sent, and to whom
 Leapframe only sends what each feature needs:
@@ -46,7 +46,7 @@ Each of these services has its own privacy policy, and Leapframe can't control w
 Leapframe collects nothing about children or anyone else. The kids timer, the parental PIN and the age limit work entirely on the Fire TV. The age limit asks TMDB for a title's rating, using only the title's ID.
 
 ## Your choices
-Every connection beyond Stremio and the skip-time databases is optional and can be turned off or signed out of in Settings. Signing out removes that sign-in from the Fire TV. To delete the locked copy, use Settings › Locked copy of keys and sign-ins › Delete the locked copy. To delete the Stremio backup, remove Leapframe's backup entry from your Stremio account, or ask Stremio to delete your account.
+Every connection beyond Stremio and the skip-time databases is optional and can be turned off or signed out of in Settings. Signing out removes that sign-in from the Fire TV. To delete the locked copy, use Settings › Backup & data › Locked copy of keys and sign-ins › Delete the locked copy. To delete the Stremio backup, remove Leapframe's backup entry from your Stremio account, or ask Stremio to delete your account.
 
 ## Security
 Sign-ins stay in Leapframe's private storage on the Fire TV, unless you turn on the locked copy. Stream links can contain your streaming account's key, so don't share photos of Help & info › What was detected. Only install Leapframe from its own update button or is.gd/leapframe.
