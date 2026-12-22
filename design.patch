@@ -1,5 +1,5 @@
 diff --git a/.github/phone/check.py b/.github/phone/check.py
-index 11c43b9..b44d7d2 100644
+index 11c43b9..2f1b921 100644
 --- a/.github/phone/check.py
 +++ b/.github/phone/check.py
 @@ -68,6 +68,20 @@ def scroll_to(text):
@@ -95,7 +95,20 @@ index 11c43b9..b44d7d2 100644
  def skip_and_undo():
      """The video's own chapters give it a recap, at the start, and an intro at 1:00."""
      at = state()[1]
-@@ -412,7 +449,7 @@ def offline_setup():
+@@ -370,8 +407,12 @@ def kids_timer():
+     d.long_click(int(w * 0.5), int(h * 0.6), 6)
+     find("Keep watching.", 5)
+     shot("kids-timer-unlocked")
++    time.sleep(3)
+     tap("Turn the timer off")
+     wait_state(3, "the video didn't carry on")
++    time.sleep(1)
++    shot("after-kids-timer")
++    need(not d(text="Time's up!").exists, "the cover stayed over the picture")
+ 
+ 
+ def push(name, media, folder="/sdcard/Movies/Leapframe"):
+@@ -412,7 +453,7 @@ def offline_setup():
      sh(f"am force-stop {APP}")
      sh(f"am start -W -n {APP}/com.skipper.player.BrowseActivity")
      tap("Settings", 25)
@@ -104,7 +117,7 @@ index 11c43b9..b44d7d2 100644
      tap("Videos on this device")
      fits()
      shot("device-videos-empty")
-@@ -436,9 +473,14 @@ def offline_setup():
+@@ -436,9 +477,14 @@ def offline_setup():
      else:
          raise AssertionError(f"not matched: {json.dumps(lib)[:300]}")
      need([v["name"] for v in lib["videos"] if not v.get("imdb")] == ["beach day"], "the home video was taken for something else")
@@ -121,7 +134,7 @@ index 11c43b9..b44d7d2 100644
      fits()
      shot("on-this-device")
  
-@@ -490,7 +532,7 @@ def offline_play():
+@@ -490,7 +536,7 @@ def offline_play():
      time.sleep(13)           # the countdown
      wait_state(3, "the next episode isn't playing", 20)
      controls()
@@ -130,7 +143,7 @@ index 11c43b9..b44d7d2 100644
      leave_player()
  
  
-@@ -523,7 +565,7 @@ def back_online():
+@@ -523,7 +569,7 @@ def back_online():
  
  
  for f in (welcome, settings, home_server, theme, pin, home, held_poster, title_page, search, turned,
@@ -278,6 +291,52 @@ index 37ff2e5..64a964d 100644
      tv.press("ok", gap=2)
      tv.hide_keyboard()
      tv.wait("Sign in first")
+diff --git a/.github/tv/check_timers.py b/.github/tv/check_timers.py
+index abc6ae3..0225a95 100644
+--- a/.github/tv/check_timers.py
++++ b/.github/tv/check_timers.py
+@@ -27,12 +27,29 @@ def kids(tv):
+     tv.picture("keep watching")
+     if tv.seen("Subtitles o"):
+         raise Failed("holding OK to unlock the kids timer also switched subtitles")
++    time.sleep(3)      # reading the choices used to be long enough for a second cover to appear behind them
++    tv.press("back", gap=1.5)
++    tv.wait("Time's up!", why="Back from the choices let the video carry on")
++    tv.hold("ok", 6)
++    tv.wait(r"Keep watching\?")
++    time.sleep(3)
+     tv.button("Turn the timer off")
+-    tv.expect_moving()
++    picture_clear(tv)
+     if tv.prefs().get("kidsMin") != 0:
+         raise Failed("the timer didn't turn off")
+ 
+ 
++def picture_clear(tv):
++    """The video plays with nothing over it, and the remote works in it again."""
++    tv.expect_moving()
++    tv.picture("after the kids timer")
++    if tv.seen("Time's up!"):
++        raise Failed("the “Time's up!” cover stayed over the picture")
++    tv.press("menu", gap=0.9)
++    tv.wait(r"Leapframe\s+·\s+v", why="the menu didn't open after the kids timer")
++    tv.leave_menus()
++
++
+ @check("Kids timer with a parental PIN")
+ def kids_pin(tv):
+     import hashlib
+@@ -50,8 +67,9 @@ def kids_pin(tv):
+     tv.wait("Type the parental PIN", why="holding OK got past the kids timer without the PIN")
+     tv.press(9, 11, 13, 15, gap=0.3)
+     tv.wait("30 more minutes")
++    time.sleep(3)
+     tv.button("30 more minutes")
+-    tv.expect_moving()
++    picture_clear(tv)
+ 
+ 
+ @check("Screensaver after two minutes paused, and any button brings the video back")
 diff --git a/.github/tv/tv.py b/.github/tv/tv.py
 index 2ec6a0c..730d585 100644
 --- a/.github/tv/tv.py
@@ -2828,10 +2887,18 @@ index 79b4f6b..dd3ed4b 100644
                  }
              }
 diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
-index f9d8d34..ffc8636 100644
+index f9d8d34..c656401 100644
 --- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
 +++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
-@@ -266,8 +266,8 @@ open class PlayerActivity : Activity() {
+@@ -187,6 +187,7 @@ open class PlayerActivity : Activity() {
+     internal var assView: View? = null
+     internal var kidsView: View? = null
+     internal var kidsBar: android.widget.ProgressBar? = null
++    internal var kidsSheet: Sheet? = null
+     internal var kidsPendingMs = 0L
+     internal var holdFired = false
+     internal var lastKeyAt = 0L
+@@ -266,8 +267,8 @@ open class PlayerActivity : Activity() {
          Theme.register(this)
          DiskCache.init(this)
          setContentView(R.layout.activity_player)
@@ -2841,7 +2908,7 @@ index f9d8d34..ffc8636 100644
          skipButton = findViewById(R.id.skip_button)
          menuButton = findViewById(R.id.menu_button)
          toastView = findViewById(R.id.toast)
-@@ -904,7 +904,10 @@ open class PlayerActivity : Activity() {
+@@ -904,7 +905,10 @@ open class PlayerActivity : Activity() {
              val x = (w * mx.coerceIn(0, MARGIN_MAX) * 0.0025f).toInt()
              val y = (h * my.coerceIn(0, MARGIN_MAX) * 0.0025f).toInt()
              root.setPadding(x, y, x, y)
@@ -2853,7 +2920,18 @@ index f9d8d34..ffc8636 100644
              playerView.subtitleView?.setPadding(x, y, x, y)
          }
      }
-@@ -2497,6 +2500,7 @@ open class PlayerActivity : Activity() {
+@@ -1264,8 +1268,9 @@ open class PlayerActivity : Activity() {
+             lastProgressSync = nowTick
+         }
+         // Kids timer
++        checkKidsUnlocked()
+         if (store.kidsMinutes > 0 && !kidsLocked) {
+-            val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() - 5 * 3600_000L))
++            val day = kidsToday()
+             if (store.kidsDay != day) { store.kidsDay = day; store.kidsUsedMs = 0; kidsPendingMs = 0 }
+             if (p.isPlaying) kidsPendingMs += delta
+             if (kidsPendingMs > 10_000) { store.kidsUsedMs += kidsPendingMs; kidsPendingMs = 0 }
+@@ -2497,6 +2502,7 @@ open class PlayerActivity : Activity() {
              hidePauseMore()
              if (pauseShown) {
                  pauseShown = false
@@ -2861,7 +2939,7 @@ index f9d8d34..ffc8636 100644
                  pauseInfo.animate().alpha(0f).setDuration(160).withEndAction { if (!pauseShown) pauseInfo.visibility = View.GONE }.start()
                  scrim.animate().alpha(0f).setDuration(160).withEndAction { if (!pauseShown) scrim.visibility = View.GONE }.start()
                  // Backstop: if the fade is ever interrupted, the details still go once playing
-@@ -2513,6 +2517,7 @@ open class PlayerActivity : Activity() {
+@@ -2513,6 +2519,7 @@ open class PlayerActivity : Activity() {
              if (pauseInfo.visibility != View.VISIBLE) { pauseInfo.alpha = 0f; scrim.alpha = 0f }
              pauseInfo.visibility = View.VISIBLE
              scrim.visibility = View.VISIBLE
@@ -2869,7 +2947,7 @@ index f9d8d34..ffc8636 100644
              pauseInfo.animate().alpha(1f).setDuration(200).start()
              // Controls & look › darken the picture: None, Light, Standard (as always) or Strong
              val shade = store.pauseShade.coerceIn(0, 3)
-@@ -2542,8 +2547,17 @@ open class PlayerActivity : Activity() {
+@@ -2542,8 +2549,17 @@ open class PlayerActivity : Activity() {
          pauseOverview.visibility = if (overview.isNullOrBlank()) View.GONE else View.VISIBLE
      }
  
@@ -2887,7 +2965,7 @@ index f9d8d34..ffc8636 100644
          pauseInfo.animate().cancel()
          pauseInfo.visibility = View.GONE
          findViewById<View>(R.id.pause_scrim)?.let { it.animate().cancel(); it.visibility = View.GONE }
-@@ -2766,15 +2780,16 @@ open class PlayerActivity : Activity() {
+@@ -2766,15 +2782,16 @@ open class PlayerActivity : Activity() {
          const val DEFAULT_MARGIN = 20
  
          /** The "Recent problems" list, newest first, with a Clear button. */
@@ -2907,7 +2985,7 @@ index f9d8d34..ffc8636 100644
                  ),
              )
          }
-@@ -2791,6 +2806,11 @@ open class PlayerActivity : Activity() {
+@@ -2791,6 +2808,11 @@ open class PlayerActivity : Activity() {
          // A menu covers half the screen and dims the rest, so the message goes on the menu
          Sheet.top()?.let { it.say(msg, max(ms, 4000L)); return }
          toastView.text = Touch.words(this, msg)
@@ -2919,6 +2997,59 @@ index f9d8d34..ffc8636 100644
          if (toastView.visibility != View.VISIBLE || toastView.alpha < 1f) {
              toastView.animate().cancel()
              if (toastView.visibility != View.VISIBLE) { toastView.alpha = 0f; toastView.translationY = -8f }
+diff --git a/app/src/main/java/com/skipper/player/PlayerExtras.kt b/app/src/main/java/com/skipper/player/PlayerExtras.kt
+index 9e719f9..afd9119 100644
+--- a/app/src/main/java/com/skipper/player/PlayerExtras.kt
++++ b/app/src/main/java/com/skipper/player/PlayerExtras.kt
+@@ -288,23 +288,42 @@ internal fun PlayerActivity.unlockKids() {
+         Parental.ask(this, store, "Keep watching?", "Type the parental PIN to give more time.") { unlockKids() }
+         return
+     }
+-    kidsLocked = false
+-    holdFired = true   // OK is still held down: don't also do what holding OK does in the player
+-    kidsBar = null
+-    kidsView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+-    kidsView = null
+-    Sheet.message(this, "Keep watching?", "The kids timer stopped playback.", eyebrow = "Kids timer", buttons = listOf(
++    if (kidsSheet?.isShowing == true) return   // OK is still held down
++    kidsBar?.progress = 0
++    holdFired = true   // ...so don't also do what holding OK does in the player
++    // The cover stays until one of these is chosen; Back leaves it up
++    kidsSheet = Sheet.message(this, "Keep watching?", "The kids timer stopped playback.", eyebrow = "Kids timer", buttons = listOf(
+         "30 more minutes" to {
+             store.kidsUsedMs = (store.kidsMinutes * 60_000L - 30 * 60_000L).coerceAtLeast(0)
++            clearKids()
+             player?.play()
+         },
+         "Turn the timer off" to {
+             store.kidsMinutes = 0
++            clearKids()
+             player?.play()
+         },
+     ))
+ }
+ 
++/** Takes the "Time's up!" cover away, whichever way time was given. */
++internal fun PlayerActivity.clearKids() {
++    kidsLocked = false
++    kidsBar = null
++    kidsView?.let { (it.parent as? ViewGroup)?.removeView(it) }
++    kidsView = null
++    kidsSheet?.let { if (it.isShowing) it.dismiss() }
++    kidsSheet = null
++}
++
++/** The timer was changed somewhere else, or a new day began, so there's time again. */
++internal fun PlayerActivity.checkKidsUnlocked() {
++    if (kidsLocked && (store.kidsMinutes == 0 || store.kidsDay != kidsToday() || store.kidsUsedMs < store.kidsMinutes * 60_000L)) clearKids()
++}
++
++/** The kids timer starts again at 5am. */
++internal fun kidsToday(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() - 5 * 3600_000L))
++
+ /** While the kids timer has stopped playback: only a 5-second hold of OK (or Back to leave) works. */
+ internal fun PlayerActivity.kidsKey(event: KeyEvent): Boolean {
+     val code = event.keyCode
 diff --git a/app/src/main/java/com/skipper/player/PlayerLook.kt b/app/src/main/java/com/skipper/player/PlayerLook.kt
 index 0ee26ca..6db953e 100644
 --- a/app/src/main/java/com/skipper/player/PlayerLook.kt
