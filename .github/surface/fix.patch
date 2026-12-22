@@ -1,0 +1,373 @@
+diff --git a/app/src/main/java/com/skipper/player/AniSkip.kt b/app/src/main/java/com/skipper/player/AniSkip.kt
+index dc822a6..f1a13fa 100644
+--- a/app/src/main/java/com/skipper/player/AniSkip.kt
++++ b/app/src/main/java/com/skipper/player/AniSkip.kt
+@@ -6,9 +6,26 @@ import java.net.URLEncoder
+ /**
+  * Optional, for anime: finds the show on MyAnimeList (via the free Jikan API)
+  * and fetches community skip times from AniSkip. Call off the main thread.
++ * Other shows aren't looked up: MyAnimeList would answer with some anime of a similar name, and its times.
+  */
+ object AniSkip {
+-    fun lookup(store: SkipStore, ep: EpisodeInfo, durationMs: Long): List<Segment> {
++    /** Animation from Japan, going by Stremio's catalogue. If it doesn't say where a cartoon is from, that counts. */
++    internal fun isAnime(meta: JSONObject): Boolean {
++        val genres = (meta.optJSONArray("genres") ?: meta.optJSONArray("genre"))?.toString() ?: return true
++        val country = meta.optString("country")
++        return (genres.contains("Animation", ignoreCase = true) || genres.contains("Anime", ignoreCase = true)) &&
++            (country.isBlank() || country == "null" || country.contains("Japan", ignoreCase = true))
++    }
++
++    /** Remembered for each show. True when the catalogue can't be asked. */
++    private fun mayBeAnime(store: SkipStore, imdb: String): Boolean {
++        store.getCached("anime:$imdb")?.let { return it == "yes" }
++        val meta = try { Cinemeta.meta(imdb, movie = false) } catch (e: Exception) { null } ?: return true
++        return isAnime(meta).also { store.putCached("anime:$imdb", if (it) "yes" else "no") }
++    }
++
++    fun lookup(store: SkipStore, imdb: String?, ep: EpisodeInfo, durationMs: Long): List<Segment> {
++        if (imdb != null && !mayBeAnime(store, imdb)) return emptyList()
+         val cacheKey = "mal:${ep.showKey}:${ep.season}"
+         var mal = store.getCached(cacheKey)
+         if (mal == null) {
+diff --git a/app/src/main/java/com/skipper/player/DeviceVideo.kt b/app/src/main/java/com/skipper/player/DeviceVideo.kt
+index a6dd0bb..b2f325d 100644
+--- a/app/src/main/java/com/skipper/player/DeviceVideo.kt
++++ b/app/src/main/java/com/skipper/player/DeviceVideo.kt
+@@ -1,7 +1,9 @@
+ package com.skipper.player
+ 
++import android.app.ActivityManager
+ import android.content.Context
+ import android.content.SharedPreferences
++import android.media.MediaCodec
+ import android.media.MediaCodecInfo.CodecProfileLevel
+ import android.media.MediaCodecList
+ import android.os.Build
+@@ -14,6 +16,7 @@ import androidx.media3.common.util.UnstableApi
+ import androidx.media3.exoplayer.ExoPlaybackException
+ import androidx.media3.exoplayer.mediacodec.MediaCodecDecoderException
+ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
++import androidx.media3.exoplayer.video.MediaCodecVideoDecoderException
+ 
+ /** A kind of picture: "hevc", 2160, 10-bit. [height] is one of 2160, 1080, 720 and 480. */
+ data class VideoKind(val codec: String, val height: Int, val tenBit: Boolean) {
+@@ -27,7 +30,8 @@ enum class Risk { NONE, UNSURE, WONT_PLAY }
+  * What this device's video chip can't play, so those sources aren't picked for it. Tablets and phones
+  * often stop at 1080p, and some say they can play a kind of video and then fail on it. So this goes by
+  * what the chip says, and also by what has failed here: two different files of a kind with none that
+- * worked. On a phone or tablet one 4K file is enough, since 4K looks no better on a screen that size.
++ * worked. A failure only counts once something else has played: when nothing plays, the kind of video isn't
++ * what's wrong. On a phone or tablet one 4K file is enough, since 4K looks no better on a screen that size.
+  */
+ @OptIn(UnstableApi::class)
+ object DeviceVideo {
+@@ -41,7 +45,9 @@ object DeviceVideo {
+     @Synchronized
+     fun init(context: Context) {
+         if (prefs != null) return
+-        val p = context.applicationContext.getSharedPreferences("device_video", Context.MODE_PRIVATE)
++        val p = context.applicationContext.getSharedPreferences("device_video_2", Context.MODE_PRIVATE)
++        // What 1.0.163 to 1.0.165 remembered: they also counted failures that weren't down to the kind of video
++        try { context.applicationContext.deleteSharedPreferences("device_video") } catch (e: Exception) { }
+         prefs = p
+         touch = Touch.on(context)
+         failed = p.all.mapNotNull { (k, v) -> parse(k)?.let { it to (v as? Int ?: 0) } }.toMap()
+@@ -154,6 +160,28 @@ object DeviceVideo {
+     fun chipFailed(e: PlaybackException): Boolean =
+         (e.cause as? MediaCodecDecoderException)?.codecInfo?.softwareOnly == false
+ 
++    /** The screen the picture was going to had already gone. */
++    fun screenGone(e: PlaybackException): Boolean = (e.cause as? MediaCodecVideoDecoderException)?.isSurfaceValid == false
++
++    /** What Android itself said about the failure, for the problem log. "Decoder failed" alone says nothing. */
++    fun detail(context: Context, e: PlaybackException): String {
++        val failure = e.cause as? MediaCodecDecoderException
++        val root = generateSequence(e.cause) { it.cause }.take(6).lastOrNull()
++        val codec = root as? MediaCodec.CodecException
++        val at = root?.stackTrace?.firstOrNull { it.className == "android.media.MediaCodec" }?.methodName
++        val memory = ActivityManager.MemoryInfo()
++        try { (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory) } catch (x: Exception) { }
++        return listOfNotNull(
++            failure?.codecInfo?.name,
++            codec?.let { "error 0x${Integer.toHexString(it.errorCode)}" + (if (it.isTransient) " (passing)" else "") + (if (it.isRecoverable) " (recoverable)" else "") },
++            root?.let { r -> r.javaClass.simpleName + (r.message?.takeIf { it.isNotBlank() }?.let { ": " + it.take(90) } ?: "") },
++            codec?.diagnosticInfo?.takeIf { it.isNotBlank() }?.take(60),
++            at?.let { "in $it" },
++            if (screenGone(e)) "screen gone" else null,
++            if (memory.availMem > 0) "${memory.availMem / (1024 * 1024)} MB free" + (if (memory.lowMemory) ", low" else "") else null,
++        ).joinToString("; ")
++    }
++
+     /** The usual decoders, with Android's own (software) ones first while [software] says so. */
+     fun selector(software: () -> Boolean) = MediaCodecSelector { mime, secure, tunneling ->
+         val list = MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunneling)
+diff --git a/app/src/main/java/com/skipper/player/Drift.kt b/app/src/main/java/com/skipper/player/Drift.kt
+index 1d90344..e395707 100644
+--- a/app/src/main/java/com/skipper/player/Drift.kt
++++ b/app/src/main/java/com/skipper/player/Drift.kt
+@@ -78,7 +78,8 @@ internal fun PlayerActivity.checkDrift() {
+ 
+     val rate = Drift.ratePerHour()
+     if (abs(rate) > abs(Drift.worstRatePerHour)) Drift.worstRatePerHour = rate
+-    if (!Drift.loggedThisVideo) {
++    // A one-off slip in the first two minutes is put right below without a mention: only a clock that runs slow is worth listing
++    if (!Drift.loggedThisVideo && rate != 0L) {
+         Drift.loggedThisVideo = true
+         ProblemLog.add("Sound and picture drifted ${total} ms apart (about ${rate} ms an hour; sound ${audioOutput.ifEmpty { "output unknown" }}, ${audioDecoder.ifEmpty { "passthrough" }})." +
+             if (store.keepInSync) " Lined up again by Keep sound and picture together." else " Keep sound and picture together is off.")
+diff --git a/app/src/main/java/com/skipper/player/MainActivity.kt b/app/src/main/java/com/skipper/player/MainActivity.kt
+index 3394ab4..f785648 100644
+--- a/app/src/main/java/com/skipper/player/MainActivity.kt
++++ b/app/src/main/java/com/skipper/player/MainActivity.kt
+@@ -197,6 +197,14 @@ class MainActivity : Activity() {
+             checkForUpdate()
+         }
+ 
++        if (Touch.on(this)) {
++            OnDevice.init(this)
++            items += "Watching offline"
++            items += Sheet.Row("Videos on this device", value = OwnScreens.summary(),
++                detail = "Choose a folder of your own films and shows, to watch with no internet", nav = true) {
++                OwnScreens.manage(this, store, { say(it) }) { if (!isDestroyed) refresh() }
++            }
++        }
+         items += "Accounts"
+         items += Sheet.Row("Setup check", value = Welcome.summary(this, store),
+             detail = "Each step to get Leapframe going, ticked off as it's done", nav = true) {
+@@ -216,13 +224,6 @@ class MainActivity : Activity() {
+             detail = jf?.let { "${it.serverName} · ${it.userName}" } ?: "Optional: your own films and series on the home screen", nav = true) {
+             JellyfinSetup.show(this, store, { msg -> say(msg) }) { refresh() }
+         }
+-        if (Touch.on(this)) {
+-            OnDevice.init(this)
+-            items += Sheet.Row("Videos on this device", value = OwnScreens.summary(),
+-                detail = "Optional: your own films and shows, stored here, to watch with no internet", nav = true) {
+-                OwnScreens.manage(this, store, { say(it) }) { if (!isDestroyed) refresh() }
+-            }
+-        }
+         items += Sheet.Row("TMDB key",
+             value = if (store.tmdbKey != null) "Added" else "Not added",
+             detail = "Optional: Trending rows, Because you watched, More like this, the Netflix true crime row and the next film in a series", nav = true) {
+diff --git a/app/src/main/java/com/skipper/player/OnDevice.kt b/app/src/main/java/com/skipper/player/OnDevice.kt
+index 01a04d1..8c73af0 100644
+--- a/app/src/main/java/com/skipper/player/OnDevice.kt
++++ b/app/src/main/java/com/skipper/player/OnDevice.kt
+@@ -326,7 +326,7 @@ object OnDevice {
+             val length = v.durationMs.takeIf { it > 0 } ?: length(store.app, v.uri)
+             val id = v.imdb
+             val sources = (if (id != null) SkipSources.sources(id, v.season, v.episode, length) else emptyList()) +
+-                (if (id != null && store.animeLookups && !v.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, v.info, length) }) else emptyList())
++                (if (id != null && store.animeLookups && !v.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, v.info, length) }) else emptyList())
+             val a = SkipSources.fetch(sources)
+             if (a.failed.isNotEmpty() && !Net.online(store.app)) break
+             change(v.uri) { it.copy(
+diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+index f9d8d34..7759cc5 100644
+--- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
++++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+@@ -155,6 +155,16 @@ open class PlayerActivity : Activity() {
+     internal var switchingSource = false
+     /** Sources given up on because this device couldn't decode the picture, for the video being watched. */
+     private var decodeSwitches = 0
++    /** The kinds that failed since something last played, with the file: remembered once something else plays. */
++    private val suspects = mutableListOf<Pair<VideoKind, String>>()
++    /** This file has had its second go, with everything started afresh. */
++    private var startedAfresh = false
++    /** The picture stopped because the screen it was on went away: go on when it's back (true: playing). */
++    private var goOnWhenShown: Boolean? = null
++    private var screenLosses = 0
++    private var onScreen = false
++    /** How long this source has been playing, in ticks. */
++    private var sourceTicks = 0
+     /** How long the video chip has been playing this source, in ticks: a minute shows it can manage it. */
+     private var chipTicks = 0
+     /** On while a file the video chip failed on is being played with Android's own decoder instead. */
+@@ -1003,18 +1013,20 @@ open class PlayerActivity : Activity() {
+             retriesForThisSource++
+             toast("Connection problem, retrying… ($retriesForThisSource)")
+             handler.postDelayed({
+-                player?.let { it.seekTo(lastGoodPosition); it.prepare(); it.play() }
++                player?.let { it.seekTo(lastGoodPosition); it.prepare(); if (onScreen) it.play() }
+             }, 2500L * retriesForThisSource)
+             return
+         }
+         val kind = DeviceVideo.failedKind(error)
+         val what = kind?.let { " [$it]" } ?: ""
++        val why = if (kind != null) " (${DeviceVideo.detail(this, error)})" else cause
++        if (kind != null && recoverPicture(error, "$where$what", why)) return
+         if (kind != null && !softwareVideo) {
+-            DeviceVideo.noteFailed(kind, rawUri.toString())
++            suspects += kind to rawUri.toString()
+             // Up to 1080p, Android can usually decode the picture itself, without the video chip: same file, same place
+             if (kind.height <= 1080 && DeviceVideo.chipFailed(error)) {
+                 softwareVideo = true
+-                ProblemLog.add("The video chip failed on $where$what: ${error.errorCodeName}$cause. Trying without it.")
++                ProblemLog.add("The video chip failed on $where$what$why. Trying without it.")
+                 toast("The video chip couldn't play this. Trying another way…", 4000)
+                 p.seekTo(lastGoodPosition)
+                 p.prepare()
+@@ -1022,14 +1034,18 @@ open class PlayerActivity : Activity() {
+             }
+         }
+         store.count(Health.STREAM_FAILED)
+-        // Another source can fail the same way, so a picture this device can't decode gets a few goes
+-        val again = if (kind != null) decodeSwitches++ < 4 else !switchingSource
++        // Android's own decoder failed too, on an ordinary size: it isn't the kind of video that's the trouble
++        val bothFailed = kind != null && softwareVideo
++        if (bothFailed) suspects.removeAll { it.second == rawUri.toString() }
++        // Another source can fail the same way, so a picture this device can't decode gets two more goes, or one when nothing decodes
++        val again = if (kind != null) decodeSwitches++ < (if (bothFailed) 1 else 2) else !switchingSource
+         if (canFindSources() && again) {
+-            ProblemLog.add("Stream failed on $where$what: ${error.errorCodeName}$cause. Switched to another source.")
++            ProblemLog.add("Stream failed on $where$what: ${error.errorCodeName}$why. Switched to another source.")
+             toast("This source failed: ${StreamFault.words(error)}. Finding another…", 6000)
+             switchToNextBestSource(playableOnly = kind != null)
+         } else {
+-            ProblemLog.add("Couldn't play ${info?.label ?: "this"} from $where$what: ${error.errorCodeName}$cause")
++            ProblemLog.add("Couldn't play ${info?.label ?: "this"} from $where$what: ${error.errorCodeName}$why")
++            if (bothFailed && own == null) { offerFreshStart(); return }
+             toast(if (own != null) (if (network) "Couldn't open this file. Has it been moved, or its SD card taken out?" else "This device couldn't play this file: ${StreamFault.words(error)}.")
+                 else "Couldn't play this: ${StreamFault.words(error)}. Press Back to return to Stremio.", 10000)
+         }
+@@ -1044,10 +1060,68 @@ open class PlayerActivity : Activity() {
+         return Stremio.findStreams(auth, imdb, season, episode, ref)
+     }
+ 
++    /**
++     * The first things to try when the picture stops, before blaming the video: wait for the screen if it has
++     * gone (the app was left, or the tablet locked), or else start the same file once more with a new player
++     * and a new surface to draw on. False when that's been done.
++     */
++    private fun recoverPicture(error: PlaybackException, where: String, why: String): Boolean {
++        val p = player ?: return false
++        val surface = (playerView.videoSurfaceView as? android.view.SurfaceView)?.holder?.surface
++        val gone = DeviceVideo.screenGone(error) || surface?.isValid == false
++        if (!onScreen || (gone && screenLosses < 3)) {
++            screenLosses++
++            ProblemLog.add("The picture stopped on $where because its screen went away$why. Going on when it's back.")
++            goOnWhenShown = onScreen && p.playWhenReady
++            if (onScreen) handler.postDelayed(goOn, 700)
++            return true
++        }
++        if (startedAfresh) return false
++        startedAfresh = true
++        ProblemLog.add("The picture stopped on $where$why. Starting it afresh.")
++        val playing = p.playWhenReady
++        val view = playerView.videoSurfaceView
++        view?.visibility = View.GONE   // Android makes a new surface when it's shown again
++        handler.postDelayed({
++            view?.visibility = View.VISIBLE
++            val uri = rawUri
++            if (uri == null || player !== p || isFinishing) return@postDelayed
++            endMediaSession()
++            p.release()
++            player = null
++            startPlayer(uri, lastGoodPosition)
++            if (!playing || !onScreen) player?.playWhenReady = false
++        }, 500)
++        return true
++    }
++
++    /** Carries on after the screen went away and came back. */
++    private val goOn = Runnable {
++        val playing = goOnWhenShown
++        if (playing != null && onScreen) {
++            goOnWhenShown = null
++            player?.let { it.seekTo(lastGoodPosition); it.playWhenReady = playing && !ageHold && !kidsLocked; it.prepare() }
++        }
++    }
++
++    /** Nothing decodes, by chip or without, whichever file it is. Trying more sources won't help. */
++    private fun offerFreshStart() = Sheet.message(this, "This device's video decoder has stopped",
++        "The picture couldn't be decoded with the video chip or without it, so the file probably isn't the cause. Try again, and if it keeps happening, restart this device.",
++        eyebrow = "Playback",
++        buttons = listOf("Try again" to {
++            decodeSwitches = 0
++            newSource()
++            player?.let { it.seekTo(lastGoodPosition); it.prepare(); it.play() }
++        }, "Close" to {}))
++
+     /** A different file is about to play: back to the video chip, which hasn't been tried on it. */
+     private fun newSource() {
+         softwareVideo = false
+         chipTicks = 0
++        sourceTicks = 0
++        startedAfresh = false
++        screenLosses = 0
++        goOnWhenShown = null
+     }
+ 
+     /** With [playableOnly], leaves out the kinds of video this device is known to fail on. */
+@@ -1087,7 +1161,7 @@ open class PlayerActivity : Activity() {
+         lastSeekAt = System.currentTimeMillis()
+         p.setMediaItem(MediaItem.fromUri(uri), positionMs)
+         p.prepare()
+-        p.playWhenReady = true
++        p.playWhenReady = onScreen   // a fallback found after the app was left mustn't start talking by itself
+         toast("Playing from ${option.addon}: ${option.label.take(60)}", 4000)
+     }
+ 
+@@ -1183,7 +1257,7 @@ open class PlayerActivity : Activity() {
+             }
+             if (id != null) loadDetails(id, ep) { post(it) }
+             val sources = (if (id != null) SkipSources.sources(id, ep.season, ep.episode, dur) else emptyList()) +
+-                (if (store.animeLookups && !ep.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, ep, dur) }) else emptyList())
++                (if (store.animeLookups && !ep.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, ep, dur) }) else emptyList())
+             val answer = SkipSources.fetch(sources) { a -> post { useOnline(a) } }
+             val failed = (if (searchFailed != null) listOf("Stremio's catalogue") else emptyList()) + answer.failed
+             if (failed.isNotEmpty() && retry == 0)
+@@ -1306,6 +1380,11 @@ open class PlayerActivity : Activity() {
+         if (dur <= 0) return
+         val pos = p.currentPosition
+         if (p.playbackState == Player.STATE_READY) lastGoodPosition = pos
++        // Ten seconds of anything playing shows the decoders work, so what failed before it was down to the video
++        if (p.isPlaying && ++sourceTicks == 25 && suspects.isNotEmpty()) {
++            suspects.forEach { (k, url) -> DeviceVideo.noteFailed(k, url) }
++            suspects.clear()
++        }
+         if (!softwareVideo && p.isPlaying && ++chipTicks == 150) DeviceVideo.kind(p.videoFormat)?.let { DeviceVideo.notePlayed(it) }
+         // Remember you've watched this episode once you're past halfway (used for smart recap skipping)
+         if (!stremioTicked && pos > dur * 9 / 10) tickWatchedInStremio()
+@@ -2707,6 +2786,8 @@ open class PlayerActivity : Activity() {
+ 
+     override fun onStart() {
+         super.onStart()
++        onScreen = true
++        if (goOnWhenShown != null) handler.postDelayed(goOn, 700)   // once there's a surface again
+         RemoteServer.handler = remoteHandler
+         RemoteServer.start()
+         Together.listener = togetherListener
+@@ -2717,6 +2798,7 @@ open class PlayerActivity : Activity() {
+ 
+     override fun onStop() {
+         super.onStop()
++        onScreen = false
+         // Another video may have opened over this one and taken these over already: then they're not ours to stop
+         if (RemoteServer.handler === remoteHandler) {
+             RemoteServer.handler = null
+diff --git a/app/src/test/java/com/skipper/player/AniSkipTest.kt b/app/src/test/java/com/skipper/player/AniSkipTest.kt
+new file mode 100644
+index 0000000..33229e2
+--- /dev/null
++++ b/app/src/test/java/com/skipper/player/AniSkipTest.kt
+@@ -0,0 +1,19 @@
++package com.skipper.player
++
++import org.json.JSONObject
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++/** Only anime is looked up on AniSkip. */
++class AniSkipTest {
++    @Test fun onlyAnime() {
++        for ((meta, anime) in listOf(
++            """{"genres":["Comedy"],"country":"United States"}""" to false,
++            """{"genres":["Animation","Comedy"],"country":"United States"}""" to false,
++            """{"genres":["Animation","Action"],"country":"Japan"}""" to true,
++            """{"genre":["Animation","Action"],"country":"Japan, United States"}""" to true,
++            """{"genres":["Animation"]}""" to true,
++            """{"name":"Nothing known"}""" to true,
++        )) assertEquals(meta, anime, AniSkip.isAnime(JSONObject(meta)))
++    }
++}

@@ -2,11 +2,11 @@ name: Look into decoder failures
 # A one-off investigation on this branch only. Publishes nothing.
 on:
   push:
-    branches: [surface-check]
+    branches: [surface-check-fix]
 permissions:
   contents: write
 concurrency:
-  group: surface-check
+  group: surface-check-fix
   cancel-in-progress: true
 jobs:
   look:
@@ -28,7 +28,7 @@ jobs:
           curl -fsSL -o /tmp/source.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/build-164/leapframe-source.zip"
           cd /tmp && unzip -q source.zip && cd leapframe-source
           for p in "$GITHUB_WORKSPACE"/.github/surface/*.patch; do [ -e "$p" ] && patch -p1 < "$p"; done
-          (gradle -q assembleJustplayerRelease > /tmp/build.log 2>&1 || { grep -E '^e: |FAILED|wrong' /tmp/build.log | sed 's/^/::error::/'; exit 1; }) &
+          (gradle -q testJustplayerReleaseUnitTest assembleJustplayerRelease > /tmp/build.log 2>&1 || { grep -E '^e: |FAILED|wrong' /tmp/build.log | sed 's/^/::error::/'; exit 1; }) &
           B=$!
           sudo apt-get update -q && sudo apt-get install -yq ffmpeg > /dev/null
           mkdir -p /tmp/media && cd /tmp/media
@@ -62,6 +62,6 @@ jobs:
         env: {TOKEN: "${{ github.token }}"}
         run: |
           mkdir -p /tmp/res && cd /tmp/res && cp /tmp/result.txt . || true
-          git init -q -b results-surface-${{ matrix.api }} && git add -A
+          git init -q -b results-surface-fix-${{ matrix.api }} && git add -A
           git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Decoder look, Android API ${{ matrix.api }}"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" results-surface-${{ matrix.api }}
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" results-surface-fix-${{ matrix.api }}
