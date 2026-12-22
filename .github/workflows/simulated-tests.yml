@@ -95,7 +95,7 @@ jobs:
             cp app/build/outputs/apk/justplayer/release/*.apk "$RUNNER_TEMP/apps/$1.apk"
           }
           [ "$TV" = "[]" ] || TV_TEST=1 build tv
-          [ "$PHONES" = "[]" ] || build phone
+          [ "$PHONES" = "[]" ] || TV_TEST=1 build phone
       - uses: actions/upload-artifact@v4
         with:
           name: under-test
