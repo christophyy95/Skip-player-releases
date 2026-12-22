@@ -40,7 +40,7 @@ def step(f):
 def home(**more):
     tv.reset(**ME, **more)
     tv.home()
-    tv.wait("New films", timeout=40)
+    tv.wait("Continue watching", timeout=40)
     time.sleep(6)
 
 
@@ -49,7 +49,8 @@ def play(at, fresh=True, ep=3, **more):
     if fresh:
         tv.reset(**ME, **more)
     sh(f"am start -W -a android.intent.action.VIEW -t video/x-matroska -d http://10.0.2.2:8096/Videos/hollowmereE{ep}/stream "
-       f"--es title 'Hollowmere S1E{ep}' --ei position {at * 1000} --es skipplayer.jellyfin.item hollowmereE{ep} "
+       f"--es title 'Hollowmere S1E{ep} The Drowned Bell' --ez skipplayer.own true --es skipplayer.imdb tt99999999 --es skipplayer.name Hollowmere "
+       f"--ei skipplayer.season 1 --ei skipplayer.episode {ep} --ei position {at * 1000} --es skipplayer.jellyfin.item hollowmereE{ep} "
        f"--es skipplayer.jellyfin.series hollowmere -n {APP}/com.brouken.player.PlayerActivity")
     tv.wait_playing(60)
 
@@ -59,9 +60,8 @@ def play(at, fresh=True, ep=3, **more):
 def tv_home():
     home()
     shot("home")
-    tv.press("down", gap=1)
-    tv.press("down", gap=1)
-    tv.press("right", gap=3)
+    tv.press("down", "down", gap=1.5)
+    tv.press("right", gap=4)
     shot("home-films")
 
 
@@ -84,6 +84,7 @@ def tv_title():
 def tv_skipped():
     play(52)
     tv.wait("Skipped intro", timeout=45)
+    time.sleep(1.2)
     shot("skipped-intro")
     tv.press("left", gap=0.5)
     tv.wait("^Skip Intro", timeout=10)
@@ -106,7 +107,12 @@ def tv_player():
     tv.choose("Subtitles")
     time.sleep(1)
     shot("subtitles")
+    tv.press("ok", gap=1)
     tv.leave_menus()
+    time.sleep(8)
+    for n in (1, 2, 3):
+        shot(f"subtitles-on-{n}")
+        time.sleep(1)
     tv.menu("Skipping")
     shot("skipping")
     tv.go_to("Fix the skip times")
@@ -180,7 +186,7 @@ def clean_bar():
     sh("settings put global sysui_demo_allowed 1")
     b = "am broadcast -a com.android.systemui.demo -e command "
     for c in ("enter", "clock -e hhmm 2030", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e fully true",
-              "network -e mobile show -e datatype none -e level 4 -e fully true", "notifications -e visible false"):
+              "network -e mobile hide", "notifications -e visible false"):
         sh(b + c)
 
 
@@ -227,7 +233,7 @@ def touch_search():
     tap("Search")
     d(className="android.widget.EditText").set_text("the")
     time.sleep(5)
-    d.press("back")            # puts the keyboard away
+    tv.hide_keyboard()
     time.sleep(1.5)
     shot("search")
 
