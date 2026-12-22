@@ -16,6 +16,7 @@ Leapframe has no servers of its own, so nothing about you is sent to its develop
 - Kinds of video that wouldn't play on this device (such as "HEVC 4K"), so other sources are picked. Leapframe doesn't send this anywhere, and it isn't in the Stremio backup or the locked copy.
 - "How it's doing": daily counts of skips, undone skips, videos with and without skip times, start times, failed streams and crashes, for the last 30 days that you watched something. They're never sent anywhere and aren't in the Stremio backup.
 Uninstalling Leapframe, or Fire TV Settings › Applications › Leapframe › Clear data, deletes all of it.
+Leapframe asks Android not to include any of this in its own backup to your Google account (from the version after 1.0.167; on older versions Android may have copied it). If you set up a new phone or tablet by copying your old one across, Android may still move it directly from one to the other.
 
 ## Your Stremio backup
 If you sign in to Stremio, Leapframe saves a backup of your skip fixes, resume points and settings as a hidden entry in your own Stremio account, with one entry per profile. Sign-ins, keys, addresses and the parental PIN are never included in this backup. Anyone signed in to that Stremio account could read it. Stremio's own privacy policy covers that account.
