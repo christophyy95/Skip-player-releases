@@ -1,0 +1,222 @@
+name: Test a version on simulated devices
+
+# Tries a published Leapframe version on a simulated Android TV, phones and a tablet, started by hand.
+# Everything comes from that version's own source code (leapframe-source.zip in its release), and the test
+# uses made-up videos, a make-believe home server and make-believe accounts. It publishes nothing.
+# Each part saves its results and pictures on a branch here, results-<part>, replaced each time.
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Which build to test, e.g. 155"
+        required: true
+      parts:
+        description: "tv, phones, all, or part names with commas (e.g. player,skipping)"
+        required: true
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulated-tests
+  cancel-in-progress: false
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tv: ${{ steps.parts.outputs.tv }}
+      phones: ${{ steps.parts.outputs.phones }}
+    steps:
+      - name: Get that version's source code
+        env:
+          BUILD: ${{ inputs.build }}
+        run: |
+          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::The build must be a number, like 155"; exit 1; }
+          curl -fsSL -o "$RUNNER_TEMP/source.zip" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$BUILD/leapframe-source.zip" \
+            || { echo "::error::There's no build $BUILD, or it has no source code"; exit 1; }
+          unzip -q "$RUNNER_TEMP/source.zip"
+      - id: parts
+        name: Work out what to run
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import glob, json, os, re
+          # The menus part is long, so it's shared between two simulated TVs
+          names = sorted(re.search(r"check_(\w+)\.py", f)[1] for f in glob.glob("leapframe-source/.github/tv/check_*.py"))
+          tv = [p for n in names for p in (["menus-1", "menus-2"] if n == "menus" else [n])]
+          phones = [
+              {"name": "phone", "profile": "pixel_6", "api": 35},
+              {"name": "older-phone", "profile": "pixel_4", "api": 29},
+              {"name": "tablet", "profile": "Nexus 9", "api": 30},
+          ] if os.path.exists("leapframe-source/.github/phone/run.sh") else []
+          want = {w.strip() for w in os.environ["PARTS"].split(",")}
+          if "all" not in want:
+              tv = [p for p in tv if p in want or "tv" in want]
+              phones = [p for p in phones if p["name"] in want or "phones" in want]
+          print("tv=" + json.dumps(tv))
+          print("phones=" + json.dumps(phones))
+          PY
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Build the copies for the simulated devices
+        working-directory: leapframe-source
+        env:
+          SMOKE_TEST: "1"
+          BUILD: ${{ inputs.build }}
+          TV: ${{ steps.parts.outputs.tv }}
+          PHONES: ${{ steps.parts.outputs.phones }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/apps"
+          build() { # name of the copy
+            GITHUB_RUN_NUMBER=$BUILD gradle assembleJustplayerRelease 2>&1 | tee /tmp/build.log || {
+              grep -E '^e: |FAILED|What went wrong' /tmp/build.log | head -9 | sed 's/^/::error::/'
+              exit 1
+            }
+            cp app/build/outputs/apk/justplayer/release/*.apk "$RUNNER_TEMP/apps/$1.apk"
+          }
+          [ "$TV" = "[]" ] || TV_TEST=1 build tv
+          [ "$PHONES" = "[]" ] || build phone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: under-test
+          path: ${{ runner.temp }}/apps
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: ${{ runner.temp }}/source.zip
+          retention-days: 3
+
+  tv:
+    needs: app
+    if: needs.app.outputs.tv != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write   # only to save the results branch
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.app.outputs.tv) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: under-test
+          path: ${{ runner.temp }}/apps
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+          path: ${{ runner.temp }}
+      - name: Get ready
+        run: |
+          unzip -q "$RUNNER_TEMP/source.zip" && mv leapframe-source/.github .github
+          mkdir -p "$(dirname "$RUNNER_TEMP/app/app.apk")" && cp "$RUNNER_TEMP/apps/tv.apk" "$RUNNER_TEMP/app/app.apk"
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg > /dev/null
+          bash .github/tv/media.sh "$RUNNER_TEMP/media" > /dev/null
+          pip install -q uiautomator2==3.15.2 pillow opencv-python-headless
+          # Lets the simulated device run at a usable speed
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          cores: 4
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/tv/run.sh ${{ matrix.part }} 2>&1 | tee "$RUNNER_TEMP/run.log"
+      - name: Save the results and pictures
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          PART: ${{ matrix.part }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results/$PART"
+          cp "$RUNNER_TEMP/run.log" "$RUNNER_TEMP/results/$PART/" || true
+          python3 .github/tv/report.py "$RUNNER_TEMP/results" > "$RUNNER_TEMP/results/README.md"
+          cd "$RUNNER_TEMP/results"
+          git init -q -b "results-$PART"
+          git add -A
+          git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Build $BUILD: $PART"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            push -qf "https://github.com/$GITHUB_REPOSITORY" "results-$PART"
+      - name: Say what failed
+        if: always()
+        run: python3 .github/tv/report.py "$RUNNER_TEMP/results" --check
+
+  phones:
+    needs: app
+    if: needs.app.outputs.phones != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write   # only to save the results branch
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ${{ fromJSON(needs.app.outputs.phones) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: under-test
+          path: ${{ runner.temp }}/apps
+      - uses: actions/download-artifact@v4
+        with:
+          name: source
+          path: ${{ runner.temp }}
+      - name: Get ready
+        run: |
+          unzip -q "$RUNNER_TEMP/source.zip" && mv leapframe-source/.github .github
+          mkdir -p "$(dirname "$RUNNER_TEMP/app.apk")" && cp "$RUNNER_TEMP/apps/phone.apk" "$RUNNER_TEMP/app.apk"
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg > /dev/null
+          bash .github/tv/media.sh "$RUNNER_TEMP/media" > /dev/null
+          pip install -q uiautomator2==3.15.2 pillow
+          # Lets the simulated device run at a usable speed
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          # The simulated phone's storage needs more room than the build machine has left
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.device.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.device.profile }}
+          cores: 4
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-boot-timeout: 400
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/phone/run.sh ${{ matrix.device.name }}
+      - name: Save the results and pictures
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          PART: ${{ matrix.device.name }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results/$PART"
+          cd "$RUNNER_TEMP/results"
+          git init -q -b "results-$PART"
+          git add -A
+          git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Build $BUILD: $PART"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            push -qf "https://github.com/$GITHUB_REPOSITORY" "results-$PART"
