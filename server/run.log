@@ -1,0 +1,15 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 20.0 MB/s (1511 bytes in 0.000s)
+PASSED       Sign in with an address, name and password  (64 s)
+PASSED       Sign in with Quick Connect  (22 s)
+PASSED       Home screen: rows, moving about, title pages and Back  (20 s)
+PASSED       Search finds titles on your server  (18 s)
+PASSED       Play from a title page: progress goes to the server, and it resumes  (32 s)
+PASSED       Episodes list, seasons, and marking a series watched  (16 s)
+PASSED       The season's episodes under a series play, and Back on the home screen goes to the top first  (28 s)
+PASSED       One episode after another: skips, countdown, next, then “Still watching?”  (132 s)
+PASSED       Next-episode countdown: OK plays now, Back leaves  (78 s)
+PASSED       A profile sharing the server sign-in keeps its watching to itself  (38 s)
+PASSED       Server switched off: the home screen says so, and recovers  (9 s)
+11 of 11 fine
