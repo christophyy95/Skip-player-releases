@@ -1,10 +1,13 @@
 name: Test a version on simulated devices
 
-# Tries a published Leapframe version on a simulated Android TV, phones and a tablet, started by hand.
+# Tries a published Leapframe version on a simulated Android TV, phones and a tablet.
+# It starts by itself when a version is published, or by hand.
 # Everything comes from that version's own source code (leapframe-source.zip in its release), and the test
 # uses made-up videos, a make-believe home server and make-believe accounts. It publishes nothing.
 # Each part saves its results and pictures on a branch here, results-<part>, replaced each time.
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       build:
@@ -27,22 +30,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
+      build: ${{ steps.source.outputs.build }}
       tv: ${{ steps.parts.outputs.tv }}
       phones: ${{ steps.parts.outputs.phones }}
     steps:
-      - name: Get that version's source code
+      - id: source
+        name: Get that version's source code
         env:
-          BUILD: ${{ inputs.build }}
+          BUILD: ${{ inputs.build || github.event.release.tag_name }}
         run: |
+          BUILD=${BUILD#build-}
           [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::The build must be a number, like 155"; exit 1; }
-          curl -fsSL -o "$RUNNER_TEMP/source.zip" \
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          # A version published a moment ago may still be adding its files
+          curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors -o "$RUNNER_TEMP/source.zip" \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$BUILD/leapframe-source.zip" \
             || { echo "::error::There's no build $BUILD, or it has no source code"; exit 1; }
           unzip -q "$RUNNER_TEMP/source.zip"
       - id: parts
         name: Work out what to run
         env:
-          PARTS: ${{ inputs.parts }}
+          PARTS: ${{ inputs.parts || 'all' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, json, os, re
@@ -72,7 +80,7 @@ jobs:
         working-directory: leapframe-source
         env:
           SMOKE_TEST: "1"
-          BUILD: ${{ inputs.build }}
+          BUILD: ${{ steps.source.outputs.build }}
           TV: ${{ steps.parts.outputs.tv }}
           PHONES: ${{ steps.parts.outputs.phones }}
         run: |
@@ -145,7 +153,7 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           PART: ${{ matrix.part }}
-          BUILD: ${{ inputs.build }}
+          BUILD: ${{ needs.app.outputs.build }}
         run: |
           mkdir -p "$RUNNER_TEMP/results/$PART"
           cp "$RUNNER_TEMP/run.log" "$RUNNER_TEMP/results/$PART/" || true
@@ -211,7 +219,7 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           PART: ${{ matrix.device.name }}
-          BUILD: ${{ inputs.build }}
+          BUILD: ${{ needs.app.outputs.build }}
         run: |
           mkdir -p "$RUNNER_TEMP/results/$PART"
           cd "$RUNNER_TEMP/results"
