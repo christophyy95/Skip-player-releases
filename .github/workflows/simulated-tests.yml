@@ -44,7 +44,7 @@ jobs:
       - id: parts
         name: Work out what to run
         env:
-          PARTS: skipping,server
+          PARTS: none
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, json, os, re
@@ -116,7 +116,7 @@ jobs:
       - working-directory: leapframe-source
         run: |
           set -o pipefail
-          gradle testJustplayerReleaseUnitTest 2>&1 | tee /tmp/u.log || { grep -E '^e: |FAILED|Error' /tmp/u.log | head -9 | sed 's/^/::error::/'; exit 1; }
+          gradle testStandaloneReleaseUnitTest assembleStandaloneRelease 2>&1 | tee /tmp/u.log || { grep -E -A12 '^e: |FAILED|went wrong|AssertionError|ComparisonFailure' /tmp/u.log | grep -v '^$' | cut -c1-300 | head -9 | sed 's/^/::error::/'; exit 1; }
 
   tv:
     needs: app
