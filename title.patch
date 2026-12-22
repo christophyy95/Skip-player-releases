@@ -1,0 +1,198 @@
+diff --git a/.github/tv/check_skipping.py b/.github/tv/check_skipping.py
+index 326e3fd..8c05e70 100644
+--- a/.github/tv/check_skipping.py
++++ b/.github/tv/check_skipping.py
+@@ -202,7 +202,8 @@ def online(tv):
+ 
+ @check("An unknown show isn't taken for a real one", soft=True)
+ def unknown(tv):
+-    start(tv)
++    # Stremio's catalogue answers "Hollowmere", a made-up name, with another show
++    start(tv, name="Hollowmere.S01E03.mkv")
+     time.sleep(5)
+     tv.menu("Help & info", "What was detected")
+     text = tv.wait("Skip times in use")
+diff --git a/app/src/main/java/com/skipper/player/AniSkip.kt b/app/src/main/java/com/skipper/player/AniSkip.kt
+index f1a13fa..8d13166 100644
+--- a/app/src/main/java/com/skipper/player/AniSkip.kt
++++ b/app/src/main/java/com/skipper/player/AniSkip.kt
+@@ -24,16 +24,31 @@ object AniSkip {
+         return isAnime(meta).also { store.putCached("anime:$imdb", if (it) "yes" else "no") }
+     }
+ 
++    /** Where a show's MyAnimeList ID is remembered. (Ones under "mal:" were kept without checking the name.) */
++    internal fun malKey(showKey: String, season: Int) = "mal2:$showKey:$season"
++
++    /** Every name MyAnimeList has for it. */
++    internal fun titles(anime: JSONObject): List<String> {
++        val all = anime.optJSONArray("titles")
++        val other = anime.optJSONArray("title_synonyms")
++        return ((0 until (all?.length() ?: 0)).mapNotNull { all?.optJSONObject(it)?.optString("title") } +
++            (0 until (other?.length() ?: 0)).map { other!!.optString(it) } + anime.optString("title") + anime.optString("title_english"))
++            .filter { it.isNotEmpty() && it != "null" }
++    }
++
+     fun lookup(store: SkipStore, imdb: String?, ep: EpisodeInfo, durationMs: Long): List<Segment> {
+         if (imdb != null && !mayBeAnime(store, imdb)) return emptyList()
+-        val cacheKey = "mal:${ep.showKey}:${ep.season}"
++        val cacheKey = malKey(ep.showKey, ep.season)
+         var mal = store.getCached(cacheKey)
+         if (mal == null) {
+             val q = if (ep.season > 1) "${ep.showName} season ${ep.season}" else ep.showName
+             val j = JSONObject(Http.get("https://api.jikan.moe/v4/anime?limit=1&q=" + URLEncoder.encode(q, "UTF-8")))
+             val data = j.optJSONArray("data") ?: return emptyList()
+             if (data.length() == 0) return emptyList()
+-            mal = data.getJSONObject(0).getInt("mal_id").toString()
++            // Its nearest guess can be some other anime, whose times would be wrong here
++            val first = data.getJSONObject(0)
++            if (!TitleMatch.anime(titles(first), ep.showName)) return emptyList()
++            mal = first.getInt("mal_id").toString()
+             store.putCached(cacheKey, mal)
+         }
+ 
+diff --git a/app/src/main/java/com/skipper/player/Integrations.kt b/app/src/main/java/com/skipper/player/Integrations.kt
+index ddd9cc6..9f36b58 100644
+--- a/app/src/main/java/com/skipper/player/Integrations.kt
++++ b/app/src/main/java/com/skipper/player/Integrations.kt
+@@ -43,7 +43,7 @@ object Integrations {
+     /** An episode counted as watched: anime goes to AniList (when AniSkip knows the show). */
+     fun watched(store: SkipStore, n: Now) {
+         if (n.movie || store.anilistToken == null || n.showKey == null) return
+-        val mal = store.getCached("mal:${n.showKey}:${n.season}")?.toIntOrNull() ?: return
++        val mal = store.getCached(AniSkip.malKey(n.showKey, n.season))?.toIntOrNull() ?: return
+         pool.execute {
+             val r = AniList.progress(store, mal, n.episode)
+             if (r.startsWith("failed") && !Net.online(store.app)) CatchUp.add(store, CatchUp.Entry(CatchUp.ANILIST, "$mal", System.currentTimeMillis(), 0, n.episode))
+diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+index c504f2b..8c15cc1 100644
+--- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
++++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+@@ -1252,7 +1252,7 @@ open class PlayerActivity : Activity() {
+             if (imdb == null && own == null && !ep.showName.startsWith("This series")) {
+                 try {
+                     val matches = if (ep.movie) Cinemeta.searchMovie(ep.showName, ep.year) else Cinemeta.search(ep.showName)
+-                    matches.firstOrNull()?.let { m ->
++                    TitleMatch.pick(matches, ep.showName, ep.year)?.let { m ->
+                         imdb = m.imdb
+                         store.setImdb(ep.showKey, m.imdb, m.name)
+                     }
+diff --git a/app/src/main/java/com/skipper/player/TitleMatch.kt b/app/src/main/java/com/skipper/player/TitleMatch.kt
+new file mode 100644
+index 0000000..befa40e
+--- /dev/null
++++ b/app/src/main/java/com/skipper/player/TitleMatch.kt
+@@ -0,0 +1,58 @@
++package com.skipper.player
++
++import java.text.Normalizer
++
++/**
++ * Whether a search result is really the show or film that was searched for. Catalogues answer with their nearest
++ * guess, so a name they don't know comes back as some other show. No details or skip times beat the wrong ones;
++ * the menu's "Set which show this is" covers a title that goes by another name.
++ */
++object TitleMatch {
++    private val countries = setOf("us", "usa", "uk", "au", "nz", "ca")
++    private val year = Regex("""(19|20)\d{2}""")
++    private val marks = Regex("""\p{M}+""")
++    private val seasonEnding = Regex("""(?i)[\s:\-]*\b(?:season\s*\d+|\d+(?:st|nd|rd|th)\s+season|final season)\b.*$""")
++
++    /** The words that matter: no accents, apostrophes, "the" or "and", nor a country or year on the end. */
++    private fun words(name: String): List<String> {
++        val all = Normalizer.normalize(name, Normalizer.Form.NFD).replace(marks, "").lowercase()
++            .replace(Regex("""['’‘`]"""), "").replace("&", " and ")
++            .split(Regex("""[^\p{L}\p{N}]+""")).filter { it.isNotEmpty() }
++        var w = all.filter { it != "and" }
++        // File names often leave out whose show it is: "Agents of SHIELD"
++        if (w.size > 1 && w[0] in setOf("the", "a", "an", "marvels", "marvel", "dcs")) w = w.drop(1)
++        while (w.size > 1 && (w.last() in countries || year.matches(w.last()))) w = w.dropLast(1)
++        return w.ifEmpty { all }
++    }
++
++    /** The same name, however it's spaced and punctuated ("S.H.I.E.L.D." is "SHIELD"). */
++    fun same(a: String, b: String): Boolean {
++        val x = words(a).joinToString("")
++        return x.isNotEmpty() && x == words(b).joinToString("")
++    }
++
++    /** One name is the start of the other: "Birdman" and "Birdman or (The Unexpected Virtue of Ignorance)". */
++    private fun begins(a: String, b: String): Boolean {
++        val (short, long) = listOf(words(a), words(b)).sortedBy { it.size }
++        return short.isNotEmpty() && long.take(short.size) == short
++    }
++
++    /**
++     * The result that is [name], or null. A film must be from the same [year] too, or one either side;
++     * from exactly that year, a longer or shorter form of its name will do.
++     */
++    fun pick(found: List<ShowMatch>, name: String, year: String? = null): ShowMatch? {
++        val same = found.filter { same(it.name, name) }
++        val want = year?.toIntOrNull() ?: return same.firstOrNull()
++        fun off(m: ShowMatch) = m.year?.take(4)?.toIntOrNull()?.let { kotlin.math.abs(it - want) }
++        return same.filter { (off(it) ?: 99) <= 1 }.minByOrNull { off(it)!! }
++            ?: found.firstOrNull { off(it) == 0 && begins(it.name, name) }
++            ?: same.firstOrNull { off(it) == null }
++    }
++
++    /** For anime, where each season is a title of its own: any of its [titles], with or without the season or a subtitle. */
++    fun anime(titles: List<String>, name: String): Boolean = titles.any { t ->
++        val plain = t.replace(seasonEnding, "")
++        same(t, name) || same(plain, name) || words(name).let { n -> n.isNotEmpty() && words(plain).take(n.size) == n }
++    }
++}
+diff --git a/app/src/test/java/com/skipper/player/TitleMatchTest.kt b/app/src/test/java/com/skipper/player/TitleMatchTest.kt
+new file mode 100644
+index 0000000..9baf1c4
+--- /dev/null
++++ b/app/src/test/java/com/skipper/player/TitleMatchTest.kt
+@@ -0,0 +1,50 @@
++package com.skipper.player
++
++import org.json.JSONObject
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++/** Another show's details and skip times must never be used for one the catalogue doesn't know. */
++class TitleMatchTest {
++    private fun show(vararg names: String) = names.mapIndexed { i, n -> ShowMatch("tt$i", n, null) }
++
++    @Test fun aDifferentShowIsNotAMatch() {
++        for ((name, other) in listOf("Hollowmere" to "The Hollowmen", "Ghosts" to "Ghosts of Beirut", "Fear the Walking Dead" to "The Walking Dead",
++            "Law and Order" to "Law & Order: Special Victims Unit", "Station Umbra" to "Station Eleven", "Us" to "This Is Us"))
++            assertNull("$name / $other", TitleMatch.pick(show(other), name))
++    }
++
++    @Test fun theSameShowWrittenDifferentlyIs() {
++        for ((name, real) in listOf("Greys Anatomy" to "Grey's Anatomy", "Marvels Agents of S H I E L D" to "Agents of S.H.I.E.L.D.", "The Office US" to "The Office",
++            "Law and Order" to "Law & Order", "Pokemon" to "Pokémon", "Its Always Sunny in Philadelphia" to "It’s Always Sunny in Philadelphia",
++            "Doctor Who" to "Doctor Who (2005)", "Spider Man" to "Spider-Man", "Walking Dead" to "The Walking Dead", "1883" to "1883", "9 1 1" to "9-1-1", "M A S H" to "M*A*S*H"))
++            assertEquals("$name / $real", "tt0", TitleMatch.pick(show(real), name)?.imdb)
++    }
++
++    @Test fun theRightOneEvenIfItIsNotFirst() =
++        assertEquals("tt1", TitleMatch.pick(show("The Hollowmen", "Hollowmere"), "Hollowmere")?.imdb)
++
++    @Test fun filmsGoByYearToo() {
++        val dune = listOf(ShowMatch("tt1", "Dune", "1984"), ShowMatch("tt2", "Dune: Part Two", "2024"), ShowMatch("tt3", "Dune", "2021"))
++        assertEquals("tt3", TitleMatch.pick(dune, "Dune", "2021")?.imdb)
++        assertEquals("tt3", TitleMatch.pick(dune, "Dune", "2022")?.imdb)
++        assertEquals("tt2", TitleMatch.pick(dune, "Dune Part Two", "2024")?.imdb)
++        assertNull(TitleMatch.pick(dune, "Dune", "1999"))
++        assertEquals("tt4", TitleMatch.pick(listOf(ShowMatch("tt4", "Birdman or (The Unexpected Virtue of Ignorance)", "2014")), "Birdman", "2014")?.imdb)
++        assertNull(TitleMatch.pick(listOf(ShowMatch("tt5", "Paperback", "2024")), "Paper Foxes", "2024"))
++    }
++
++    @Test fun animeByAnyOfItsNames() {
++        val titan = AniSkip.titles(JSONObject("""{"title":"Shingeki no Kyojin Season 2","title_english":"Attack on Titan Season 2","title_synonyms":["AoT 2"],
++            "titles":[{"type":"Default","title":"Shingeki no Kyojin Season 2"},{"type":"English","title":"Attack on Titan Season 2"}]}"""))
++        assertTrue(TitleMatch.anime(titan, "Attack on Titan"))
++        assertTrue(TitleMatch.anime(titan, "Shingeki no Kyojin"))
++        assertFalse(TitleMatch.anime(titan, "Hollowmere"))
++        assertTrue(TitleMatch.anime(listOf("Demon Slayer: Kimetsu no Yaiba"), "Demon Slayer"))
++        assertTrue(TitleMatch.anime(listOf("My Hero Academia 2nd Season"), "My Hero Academia"))
++        assertFalse(TitleMatch.anime(listOf("Station"), "Station Umbra"))
++    }
++}

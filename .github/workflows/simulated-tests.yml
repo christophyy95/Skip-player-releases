@@ -1,4 +1,4 @@
-name: Test a version on simulated devices
+name: Try the title matching on a simulated TV
 
 # Tries a published Leapframe version on a simulated Android TV, phones and a tablet.
 # It starts by itself when a version is published, or by hand.
@@ -6,23 +6,14 @@ name: Test a version on simulated devices
 # uses made-up videos, a make-believe home server and make-believe accounts. It publishes nothing.
 # Each part saves its results and pictures on a branch here, results-<part>, replaced each time.
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      build:
-        description: "Which build to test, e.g. 155"
-        required: true
-      parts:
-        description: "tv, phones, all, or part names with commas (e.g. player,skipping)"
-        required: true
-        default: all
+  push:
+    branches: [title-check]
 
 permissions:
   contents: read
 
 concurrency:
-  group: simulated-tests
+  group: title-check
   cancel-in-progress: false
 
 jobs:
@@ -34,10 +25,11 @@ jobs:
       tv: ${{ steps.parts.outputs.tv }}
       phones: ${{ steps.parts.outputs.phones }}
     steps:
+      - uses: actions/checkout@v4
       - id: source
         name: Get that version's source code
         env:
-          BUILD: ${{ inputs.build || github.event.release.tag_name }}
+          BUILD: "166"
         run: |
           BUILD=${BUILD#build-}
           [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::The build must be a number, like 155"; exit 1; }
@@ -47,10 +39,12 @@ jobs:
             "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$BUILD/leapframe-source.zip" \
             || { echo "::error::There's no build $BUILD, or it has no source code"; exit 1; }
           unzip -q "$RUNNER_TEMP/source.zip"
+          (cd leapframe-source && patch -p1 < ../title.patch)
+          rm "$RUNNER_TEMP/source.zip" && zip -qr "$RUNNER_TEMP/source.zip" leapframe-source
       - id: parts
         name: Work out what to run
         env:
-          PARTS: ${{ inputs.parts || 'all' }}
+          PARTS: skipping,server
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, json, os, re
@@ -107,6 +101,23 @@ jobs:
           path: ${{ runner.temp }}/source.zip
           retention-days: 3
 
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL -o /tmp/s.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/build-166/leapframe-source.zip"
+          unzip -q /tmp/s.zip && cd leapframe-source && patch -p1 < ../title.patch
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - working-directory: leapframe-source
+        run: |
+          set -o pipefail
+          gradle testJustplayerReleaseUnitTest 2>&1 | tee /tmp/u.log || { grep -E '^e: |FAILED|Error' /tmp/u.log | head -9 | sed 's/^/::error::/'; exit 1; }
+
   tv:
     needs: app
     if: needs.app.outputs.tv != '[]'
@@ -160,11 +171,11 @@ jobs:
           cp "$RUNNER_TEMP/run.log" "$RUNNER_TEMP/results/$PART/" || true
           python3 .github/tv/report.py "$RUNNER_TEMP/results" > "$RUNNER_TEMP/results/README.md"
           cd "$RUNNER_TEMP/results"
-          git init -q -b "results-$PART"
+          git init -q -b "title-results-$PART"
           git add -A
           git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Build $BUILD: $PART"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
-            push -qf "https://github.com/$GITHUB_REPOSITORY" "results-$PART"
+            push -qf "https://github.com/$GITHUB_REPOSITORY" "title-results-$PART"
       - name: Say what failed
         if: always()
         run: python3 .github/tv/report.py "$RUNNER_TEMP/results" --check
@@ -224,8 +235,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/results/$PART"
           cd "$RUNNER_TEMP/results"
-          git init -q -b "results-$PART"
+          git init -q -b "title-results-$PART"
           git add -A
           git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Build $BUILD: $PART"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
-            push -qf "https://github.com/$GITHUB_REPOSITORY" "results-$PART"
+            push -qf "https://github.com/$GITHUB_REPOSITORY" "title-results-$PART"
