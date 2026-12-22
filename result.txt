@@ -1,0 +1,264 @@
+
+######## chain hevc10.mkv at 18:11:25
+state [('6', '19133'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797963093960,&quot;m&quot;:&quot;Stream failed on 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (c2.goldfish.hevc.decoder; error 0xe; CodecException: Error 0xe; android.media.MediaCodec.error_14; 2377 MB free). Switched to another source.&quot;},{&quot;t&quot;:1797963100244,&quot;m&quot;:&quot;The Film kept stopping to load on Pretend&quot;}]</string>
+</map>
+--log (51)
+12-22 18:11:25.329 W/SnapshotHandler( 2004): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 18:11:25.908 I/VoiceDataManager( 3527): Caused by: java.util.concurrent.CancellationException: Task was cancelled.
+12-22 18:11:25.947 I/VoiceDataManager( 3527): Caused by: java.util.concurrent.CancellationException: Task was cancelled.
+12-22 18:11:28.454 E/GmsCoreLogger( 1513): Caused by: java.util.concurrent.TimeoutException
+12-22 18:11:28.638 W/A       ( 2004): Caused by: DiscoverPrecheckException(precheckFailureReason=com.google.android.apps.search.googleapp.discover.w.a.c@7aa19fc)
+12-22 18:11:31.487 D/SurfaceUtils( 3769): connecting to surface 0x72aba512d330, reason connectToSurface
+12-22 18:11:31.487 D/SurfaceUtils( 3769): disconnecting from surface 0x72aba512d330, reason connectToSurface(reconnect)
+12-22 18:11:31.487 D/SurfaceUtils( 3769): connecting to surface 0x72aba512d330, reason connectToSurface(reconnect)
+12-22 18:11:31.496 D/Codec2Client( 3769): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:11:31.496 D/Codec2Client( 3769): setOutputSurface -- generation=3859457 consumer usage=0x900
+12-22 18:11:31.780 D/CCodecBufferChannel( 3769): [c2.goldfish.hevc.decoder#221] work failed to complete: 14
+12-22 18:11:31.782 E/MediaCodec( 3769): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 18:11:31.783 D/SurfaceUtils( 3769): disconnecting from surface 0x72aba512d330, reason disconnectFromSurface
+12-22 18:11:32.476 E/MediaCodecVideoRenderer( 3769): Video codec error
+12-22 18:11:32.476 E/MediaCodecVideoRenderer( 3769):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 18:11:32.486 E/ExoPlayerImplInternal( 3769):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:11:32.486 E/ExoPlayerImplInternal( 3769):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.goldfish.hevc.decoder
+12-22 18:11:32.486 E/ExoPlayerImplInternal( 3769):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:11:32.486 E/ExoPlayerImplInternal( 3769):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 18:11:35.480 D/SurfaceUtils( 3769): connecting to surface 0x72aba512d330, reason connectToSurface
+12-22 18:11:35.480 D/SurfaceUtils( 3769): disconnecting from surface 0x72aba512d330, reason connectToSurface(reconnect)
+12-22 18:11:35.480 D/SurfaceUtils( 3769): connecting to surface 0x72aba512d330, reason connectToSurface(reconnect)
+12-22 18:11:35.503 D/Codec2Client( 3769): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:11:35.503 D/Codec2Client( 3769): setOutputSurface -- generation=3859458 consumer usage=0x900
+12-22 18:11:48.727 E/A       ( 2004): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-22 18:11:48.727 E/A       ( 2004): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-22 18:11:52.281 W/MobStoreFlagStore( 2368): Caused by: lwg: 20: 20: The connection to Google Play services was lost due to service disconnection. Last reason for disconnect: Timing out service connection.
+12-22 18:11:52.281 W/MobStoreFlagStore( 2368): Caused by: jce: 20: The connection to Google Play services was lost due to service disconnection. Last reason for disconnect: Timing out service connection.
+12-22 18:11:52.285 E/MendelPackageState( 4217): Caused by: rdo: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.310 E/MendelPackageState( 4217): Caused by: rdo: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.355 E/kch     ( 4217): Caused by: rdo: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.357 W/MobStoreFlagStore( 4217): Caused by: admn: 20: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.357 W/MobStoreFlagStore( 4217): Caused by: rdo: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.357 W/MobStoreFlagStore( 4217): Caused by: admn: 20: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.357 W/MobStoreFlagStore( 4217): Caused by: rdo: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.379 W/MobStoreFlagStore( 4217): Caused by: admn: 20: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.379 W/MobStoreFlagStore( 4217): Caused by: rdo: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.431 W/MobStoreFlagStore( 1593): Caused by: cvev: 20: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.431 W/MobStoreFlagStore( 1593): Caused by: aard: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.531 W/MobStoreFlagStore( 4217): Caused by: admn: 20: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.531 W/MobStoreFlagStore( 4217): Caused by: rdo: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.533 W/MobStoreFlagStore( 4217): Caused by: admn: 20: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:52.533 W/MobStoreFlagStore( 4217): Caused by: rdo: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:53.932 W/MobStoreFlagStore( 1593): Caused by: cvev: 20: 20: The connection to Google Play services was lost due to service disconnection.
+12-22 18:11:53.932 W/MobStoreFlagStore( 1593): Caused by: aard: 20: The connection to Google Play services was lost due to service disconnection.
+
+######## plain hevc10.mkv at 18:12:33
+state [('7', '0'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797963159229,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (c2.goldfish.hevc.decoder; error 0xe; CodecException: Error 0xe; android.media.MediaCodec.error_14; 2340 MB free)&quot;}]</string>
+</map>
+--log (34)
+12-22 18:12:37.796 D/SurfaceUtils( 4970): connecting to surface 0x72aba5126d00, reason connectToSurface
+12-22 18:12:37.796 D/SurfaceUtils( 4970): disconnecting from surface 0x72aba5126d00, reason connectToSurface(reconnect)
+12-22 18:12:37.796 D/SurfaceUtils( 4970): connecting to surface 0x72aba5126d00, reason connectToSurface(reconnect)
+12-22 18:12:37.808 D/Codec2Client( 4970): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:12:37.808 D/Codec2Client( 4970): setOutputSurface -- generation=5089281 consumer usage=0x900
+12-22 18:12:38.138 D/CCodecBufferChannel( 4970): [c2.goldfish.hevc.decoder#283] work failed to complete: 14
+12-22 18:12:38.144 E/MediaCodec( 4970): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 18:12:38.146 D/SurfaceUtils( 4970): disconnecting from surface 0x72aba5126d00, reason disconnectFromSurface
+12-22 18:12:38.150 E/MediaCodecVideoRenderer( 4970): Video codec error
+12-22 18:12:38.150 E/MediaCodecVideoRenderer( 4970):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 18:12:38.159 E/ExoPlayerImplInternal( 4970):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:12:38.159 E/ExoPlayerImplInternal( 4970):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.goldfish.hevc.decoder
+12-22 18:12:38.159 E/ExoPlayerImplInternal( 4970):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:12:38.159 E/ExoPlayerImplInternal( 4970):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 18:12:38.272 E/GmsCoreLogger( 4482): Caused by: java.util.concurrent.TimeoutException
+12-22 18:12:39.249 V/AudioMediaPlayerWrapper( 1130): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=139568, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 18:12:39.250 D/MediaPlayerList( 1130): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=139589, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 18:12:39.251 V/AudioMediaPlayerWrapper( 1130): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=139568, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 18:12:39.252 D/MediaPlayerList( 1130): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=139589, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 18:12:39.289 V/AudioMediaPlayerWrapper( 1130): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=139589, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 18:12:39.290 V/AudioMediaPlayerWrapper( 1130): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=139589, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 18:12:44.179 E/RecoverySnapshotStorage(  546): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 18:12:44.941 E/RecoverySnapshotStorage(  546): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 18:12:44.960 E/keystore2(  179): Caused by:
+12-22 18:12:44.995 W/RecoverableKeyStoreGms( 1593): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-22 18:12:48.081 E/RecoverySnapshotStorage(  546): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 18:12:48.087 E/keystore2(  179): Caused by:
+12-22 18:12:48.088 W/RecoverableKeyStoreGms( 1593): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-22 18:12:48.693 E/A       ( 2004): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-22 18:12:48.693 E/A       ( 2004): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-22 18:12:49.657 E/RecoverySnapshotStorage(  546): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 18:12:49.674 E/keystore2(  179): Caused by:
+12-22 18:12:49.676 W/RecoverableKeyStoreGms( 1593): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-22 18:12:52.154 W/PeoplePU( 1593): Caused by: android.os.RemoteException: Remote stack trace:
+
+######## plain avc.mkv at 18:13:03
+state [('3', '11732'), ('0', '0')]
+--problems
+
+--log (5)
+12-22 18:13:04.871 D/SurfaceUtils( 5807): connecting to surface 0x72aba5133960, reason connectToSurface
+12-22 18:13:04.871 D/SurfaceUtils( 5807): disconnecting from surface 0x72aba5133960, reason connectToSurface(reconnect)
+12-22 18:13:04.871 D/SurfaceUtils( 5807): connecting to surface 0x72aba5133960, reason connectToSurface(reconnect)
+12-22 18:13:04.892 D/Codec2Client( 5807): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:13:04.892 D/Codec2Client( 5807): setOutputSurface -- generation=5946369 consumer usage=0x900
+
+######## over_another avc.mkv at 18:13:32
+state [('7', '0'), ('2', '12285'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797963241763,&quot;m&quot;:&quot;The picture stopped on 10.0.2.2 (IllegalStateException: setSurface() is valid only at Executing states; currently at Released state\n; in native_setSurface; 2301 MB free). Starting it afresh.&quot;},{&quot;t&quot;:1797963243489,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (c2.goldfish.hevc.decoder; error 0xe; CodecException: Error 0xe; android.media.MediaCodec.error_14; 2289 MB free)&quot;}]</string>
+</map>
+--log (42)
+12-22 18:13:33.882 D/SurfaceUtils( 6008): connecting to surface 0x72aba5131750, reason connectToSurface
+12-22 18:13:33.882 D/SurfaceUtils( 6008): disconnecting from surface 0x72aba5131750, reason connectToSurface(reconnect)
+12-22 18:13:33.882 D/SurfaceUtils( 6008): connecting to surface 0x72aba5131750, reason connectToSurface(reconnect)
+12-22 18:13:33.916 D/Codec2Client( 6008): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:13:33.916 D/Codec2Client( 6008): setOutputSurface -- generation=6152193 consumer usage=0x900
+12-22 18:13:50.572 E/A       ( 2004): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-22 18:13:50.572 E/A       ( 2004): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-22 18:14:00.441 D/SurfaceUtils( 6008): connecting to surface 0x72aba514f430, reason connectToSurface
+12-22 18:14:00.441 D/SurfaceUtils( 6008): disconnecting from surface 0x72aba514f430, reason connectToSurface(reconnect)
+12-22 18:14:00.441 D/SurfaceUtils( 6008): connecting to surface 0x72aba514f430, reason connectToSurface(reconnect)
+12-22 18:14:00.531 D/Codec2Client( 6008): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:14:00.531 D/Codec2Client( 6008): setOutputSurface -- generation=6152194 consumer usage=0x900
+12-22 18:14:00.908 D/CCodecBufferChannel( 6008): [c2.goldfish.hevc.decoder#883] work failed to complete: 14
+12-22 18:14:00.908 E/MediaCodec( 6008): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 18:14:00.913 D/SurfaceUtils( 6008): disconnecting from surface 0x72aba514f430, reason disconnectFromSurface
+12-22 18:14:01.211 E/ExoPlayerImplInternal( 6008):   Caused by: java.lang.IllegalStateException: setSurface() is valid only at Executing states; currently at Released state
+12-22 18:14:01.211 E/ExoPlayerImplInternal( 6008):       at android.media.MediaCodec.setOutputSurface(MediaCodec.java:2351)
+12-22 18:14:01.211 E/ExoPlayerImplInternal( 6008):       at androidx.media3.exoplayer.mediacodec.AsynchronousMediaCodecAdapter.setOutputSurface(SourceFile:3)
+12-22 18:14:01.211 E/ExoPlayerImplInternal( 6008):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.setOutputSurfaceV23(SourceFile:1)
+12-22 18:14:01.977 D/SurfaceUtils( 6008): connecting to surface 0x72aba514d220, reason connectToSurface
+12-22 18:14:01.977 D/SurfaceUtils( 6008): disconnecting from surface 0x72aba514d220, reason connectToSurface(reconnect)
+12-22 18:14:01.977 D/SurfaceUtils( 6008): connecting to surface 0x72aba514d220, reason connectToSurface(reconnect)
+12-22 18:14:01.978 D/Codec2Client( 6008): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:14:01.978 D/Codec2Client( 6008): setOutputSurface -- generation=6152195 consumer usage=0x900
+12-22 18:14:01.988 D/SurfaceUtils( 6008): disconnecting from surface 0x72aba5131750, reason disconnectFromSurface
+12-22 18:14:03.144 D/SurfaceUtils( 6008): connecting to surface 0x72aba5135b70, reason connectToSurface
+12-22 18:14:03.144 D/SurfaceUtils( 6008): disconnecting from surface 0x72aba5135b70, reason connectToSurface(reconnect)
+12-22 18:14:03.145 D/SurfaceUtils( 6008): connecting to surface 0x72aba5135b70, reason connectToSurface(reconnect)
+12-22 18:14:03.157 D/Codec2Client( 6008): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:14:03.157 D/Codec2Client( 6008): setOutputSurface -- generation=6152196 consumer usage=0x900
+12-22 18:14:03.181 D/CCodecBufferChannel( 6008): [c2.goldfish.hevc.decoder#711] work failed to complete: 14
+12-22 18:14:03.181 E/MediaCodec( 6008): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 18:14:03.181 D/SurfaceUtils( 6008): disconnecting from surface 0x72aba5135b70, reason disconnectFromSurface
+12-22 18:14:03.331 E/MediaCodecVideoRenderer( 6008): Video codec error
+12-22 18:14:03.331 E/MediaCodecVideoRenderer( 6008):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 18:14:03.357 E/ExoPlayerImplInternal( 6008):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:14:03.357 E/ExoPlayerImplInternal( 6008):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.goldfish.hevc.decoder
+12-22 18:14:03.357 E/ExoPlayerImplInternal( 6008):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:14:03.357 E/ExoPlayerImplInternal( 6008):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 18:14:03.509 D/MediaPlayerList( 1130): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=223852, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 18:14:03.544 D/MediaPlayerList( 1130): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=223852, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 18:14:12.826 W/PeoplePU( 1593): Caused by: android.os.RemoteException: Remote stack trace:
+
+######## over_another hevc10.mkv at 18:14:25
+state [('7', '0'), ('7', '0'), ('7', '0'), ('2', '6129'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797963283435,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (c2.goldfish.hevc.decoder; error 0xe; CodecException: Error 0xe; android.media.MediaCodec.error_14; 2249 MB free)&quot;},{&quot;t&quot;:1797963292339,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (c2.goldfish.hevc.decoder; error 0xe; CodecException: Error 0xe; android.media.MediaCodec.error_14; 2160 MB free)&quot;},{&quot;t&quot;:1797963304181,&quot;m&quot;:&quot;The picture stopped on 10.0.2.2 (IllegalStateException: setSurface() is valid only at Executing states; currently at Released state\n; in native_setSurface; 2125 MB free). Starting it afresh.&quot;},{&quot;t&quot;:1797963305897,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (c2.goldfish.hevc.decoder; error 0xe; CodecException: Error 0xe; android.media.MediaCodec.error_14; 2180 MB free)&quot;}]</string>
+</map>
+--log (111)
+12-22 18:14:27.272 D/SurfaceUtils( 6523): connecting to surface 0x72aba512d330, reason connectToSurface
+12-22 18:14:27.272 D/SurfaceUtils( 6523): disconnecting from surface 0x72aba512d330, reason connectToSurface(reconnect)
+12-22 18:14:27.272 D/SurfaceUtils( 6523): connecting to surface 0x72aba512d330, reason connectToSurface(reconnect)
+12-22 18:14:27.295 D/Codec2Client( 6523): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:14:27.295 D/Codec2Client( 6523): setOutputSurface -- generation=6679553 consumer usage=0x900
+12-22 18:14:36.896 E/RecoverySnapshotStorage(  546): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 18:14:36.912 E/keystore2(  179): Caused by:
+12-22 18:14:36.913 W/RecoverableKeyStoreGms( 1593): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-22 18:14:37.240 W/PhenotypeBackgroundRecv( 1982): Caused by: aqay: Timed out (timeout delayed by 17 ms after scheduled time): apxh@ae1b92b[status=PENDING, setFuture=[apym@ac92188[status=PENDING, info=[futures=[apxh@70ae721[status=PENDING, setFuture=[apxh@69
+12-22 18:14:38.595 W/PhenotypeBackgroundRecv( 2675): Caused by: exa: Timed out: evb@ca568aa[status=PENDING, setFuture=[evs@5cd8c9b[status=PENDING, info=[futures=[evb@43e4838[status=PENDING, setFuture=[evb@bd60011[status=PENDING, setFuture=[euh@c496576[status=P
+12-22 18:14:41.715 D/SurfaceUtils( 6523): connecting to surface 0x72aba51405c0, reason connectToSurface
+12-22 18:14:41.715 D/SurfaceUtils( 6523): disconnecting from surface 0x72aba51405c0, reason connectToSurface(reconnect)
+12-22 18:14:41.715 D/SurfaceUtils( 6523): connecting to surface 0x72aba51405c0, reason connectToSurface(reconnect)
+12-22 18:14:41.848 D/Codec2Client( 6523): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:14:41.848 D/Codec2Client( 6523): setOutputSurface -- generation=6679554 consumer usage=0x900
+12-22 18:14:42.378 D/CCodecBufferChannel( 6523): [c2.goldfish.hevc.decoder#289] work failed to complete: 14
+12-22 18:14:42.378 E/MediaCodec( 6523): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 18:14:42.378 D/SurfaceUtils( 6523): disconnecting from surface 0x72aba51405c0, reason disconnectFromSurface
+12-22 18:14:42.674 E/MediaCodecVideoRenderer( 6523): Video codec error
+12-22 18:14:42.674 E/MediaCodecVideoRenderer( 6523):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 18:14:42.727 E/ExoPlayerImplInternal( 6523):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:14:42.727 E/ExoPlayerImplInternal( 6523):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.goldfish.hevc.decoder
+12-22 18:14:42.727 E/ExoPlayerImplInternal( 6523):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:14:42.727 E/ExoPlayerImplInternal( 6523):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 18:14:43.060 D/SurfaceUtils( 6523): connecting to surface 0x72aba514b010, reason connectToSurface
+12-22 18:14:43.060 D/SurfaceUtils( 6523): disconnecting from surface 0x72aba514b010, reason connectToSurface(reconnect)
+12-22 18:14:43.060 D/SurfaceUtils( 6523): connecting to surface 0x72aba514b010, reason connectToSurface(reconnect)
+12-22 18:14:43.061 D/Codec2Client( 6523): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:14:43.061 D/Codec2Client( 6523): setOutputSurface -- generation=6679555 consumer usage=0x900
+12-22 18:14:43.064 D/SurfaceUtils( 6523): disconnecting from surface 0x72aba512d330, reason disconnectFromSurface
+12-22 18:14:43.353 D/MediaPlayerList( 1130): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=263695, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 18:14:43.354 D/MediaPlayerList( 1130): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=263695, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 18:14:43.452 D/MediaPlayerList( 1130): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=263695, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 18:14:43.508 D/MediaPlayerList( 1130): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=263810, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 18:14:43.509 V/AudioMediaPlayerWrapper( 1130): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=263695, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 18:14:43.509 V/AudioMediaPlayerWrapper( 1130): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=263810, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 18:14:45.696 W/PeoplePU( 1593): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 18:14:50.953 D/SurfaceUtils( 6523): connecting to surface 0x72aba515c090, reason connectToSurface
+12-22 18:14:50.953 D/SurfaceUtils( 6523): disconnecting from surface 0x72aba515c090, reason connectToSurface(reconnect)
+12-22 18:14:50.953 D/SurfaceUtils( 6523): connecting to surface 0x72aba515c090, reason connectToSurface(reconnect)
+12-22 18:14:51.040 D/Codec2Client( 6523): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:14:51.040 D/Codec2Client( 6523): setOutputSurface -- generation=6679556 consumer usage=0x900
+12-22 18:14:51.245 D/CCodecBufferChannel( 6523): [c2.goldfish.hevc.decoder#713] work failed to complete: 14
+12-22 18:14:51.246 E/MediaCodec( 6523): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 18:14:51.246 D/SurfaceUtils( 6523): disconnecting from surface 0x72aba515c090, reason disconnectFromSurface
+
+######## home_and_back avc.mkv at 18:15:18
+state [('2', '7521'), ('0', '0')]
+--problems
+
+--log (72)
+12-22 18:15:20.281 D/SurfaceUtils( 7358): connecting to surface 0x72aba512f540, reason connectToSurface
+12-22 18:15:20.281 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba512f540, reason connectToSurface(reconnect)
+12-22 18:15:20.281 D/SurfaceUtils( 7358): connecting to surface 0x72aba512f540, reason connectToSurface(reconnect)
+12-22 18:15:20.314 D/Codec2Client( 7358): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:15:20.314 D/Codec2Client( 7358): setOutputSurface -- generation=7534593 consumer usage=0x900
+12-22 18:15:35.178 D/SurfaceUtils( 7358): connecting to surface 0x72aba5139f90, reason connectToSurface
+12-22 18:15:35.178 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba5139f90, reason connectToSurface(reconnect)
+12-22 18:15:35.178 D/SurfaceUtils( 7358): connecting to surface 0x72aba5139f90, reason connectToSurface(reconnect)
+12-22 18:15:35.195 D/Codec2Client( 7358): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:15:35.195 D/Codec2Client( 7358): setOutputSurface -- generation=7534594 consumer usage=0x900
+12-22 18:15:35.313 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba512f540, reason disconnectFromSurface
+12-22 18:15:39.762 D/StrictMode( 1611): Caused by: java.lang.Throwable: Explicit termination method 'AbstractCursor.close' not called
+12-22 18:15:40.086 D/SurfaceUtils( 7358): connecting to surface 0x72aba513c1a0, reason connectToSurface
+12-22 18:15:40.086 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba513c1a0, reason connectToSurface(reconnect)
+12-22 18:15:40.086 D/SurfaceUtils( 7358): connecting to surface 0x72aba513c1a0, reason connectToSurface(reconnect)
+12-22 18:15:40.100 D/Codec2Client( 7358): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:15:40.100 D/Codec2Client( 7358): setOutputSurface -- generation=7534595 consumer usage=0x900
+12-22 18:15:40.102 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba5139f90, reason disconnectFromSurface
+12-22 18:15:46.752 D/SurfaceUtils( 7358): connecting to surface 0x72aba511e4c0, reason connectToSurface
+12-22 18:15:46.752 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba511e4c0, reason connectToSurface(reconnect)
+12-22 18:15:46.752 D/SurfaceUtils( 7358): connecting to surface 0x72aba511e4c0, reason connectToSurface(reconnect)
+12-22 18:15:46.753 D/Codec2Client( 7358): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:15:46.753 D/Codec2Client( 7358): setOutputSurface -- generation=7534596 consumer usage=0x900
+12-22 18:15:46.850 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba513c1a0, reason disconnectFromSurface
+12-22 18:15:52.311 E/A       ( 2004): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-22 18:15:52.311 E/A       ( 2004): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-22 18:15:52.689 D/SurfaceUtils( 7358): connecting to surface 0x72aba5139f90, reason connectToSurface
+12-22 18:15:52.689 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba5139f90, reason connectToSurface(reconnect)
+12-22 18:15:52.689 D/SurfaceUtils( 7358): connecting to surface 0x72aba5139f90, reason connectToSurface(reconnect)
+12-22 18:15:52.690 D/Codec2Client( 7358): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:15:52.690 D/Codec2Client( 7358): setOutputSurface -- generation=7534597 consumer usage=0x900
+12-22 18:15:52.703 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba511e4c0, reason disconnectFromSurface
+12-22 18:16:01.174 D/SurfaceUtils( 7358): connecting to surface 0x72aba5135b70, reason connectToSurface
+12-22 18:16:01.174 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba5135b70, reason connectToSurface(reconnect)
+12-22 18:16:01.174 D/SurfaceUtils( 7358): connecting to surface 0x72aba5135b70, reason connectToSurface(reconnect)
+12-22 18:16:01.175 D/Codec2Client( 7358): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 18:16:01.175 D/Codec2Client( 7358): setOutputSurface -- generation=7534598 consumer usage=0x900
+12-22 18:16:01.176 D/SurfaceUtils( 7358): disconnecting from surface 0x72aba5139f90, reason disconnectFromSurface
+12-22 18:16:02.506 I/lowmemorykiller(  154): lmkd data connection established
+12-22 18:16:02.544 I/lowmemorykiller(  154): Using psi monitors for memory pressure detection
+12-22 18:16:02.544 I/lowmemorykiller(  154): Properties reinitilized
+12-22 18:16:02.548 I/lowmemorykiller( 7536): lmkd updated properties successfully
+12-22 18:16:02.549 I/lowmemorykiller(  154): lmkd data connection dropped
+12-22 18:16:02.549 I/lowmemorykiller(  154): closing lmkd data connection
+12-22 18:16:08.516 D/SurfaceUtils( 7358): connecting to surface 0x72aba5139f90, reason connectToSurface
