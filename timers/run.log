@@ -1,0 +1,8 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 16.1 MB/s (1511 bytes in 0.000s)
+PASSED       Kids timer: stops the video, needs a long hold (and the PIN), and can be turned off  (105 s)
+PASSED       Kids timer with a parental PIN  (105 s)
+PASSED       Screensaver after two minutes paused, and any button brings the video back  (133 s)
+PASSED       Leaving to the TV's home screen and coming back  (28 s)
+4 of 4 fine

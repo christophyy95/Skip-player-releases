@@ -1,0 +1,37 @@
+{
+ "group": "timers",
+ "results": [
+  {
+   "name": "Kids timer: stops the video, needs a long hold (and the PIN), and can be turned off",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 105
+  },
+  {
+   "name": "Kids timer with a parental PIN",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 105
+  },
+  {
+   "name": "Screensaver after two minutes paused, and any button brings the video back",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 133
+  },
+  {
+   "name": "Leaving to the TV's home screen and coming back",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 28
+  }
+ ]
+}
