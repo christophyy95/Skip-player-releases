@@ -1,7 +1,7 @@
 # Privacy policy for Leapframe
 _Last updated: 22 December 2026_
 
-Leapframe is a free, open-source video player for Fire TV, made by christophyy95 and the Leapframe contributors. This policy explains what Leapframe keeps, what it sends and to whom.
+Leapframe is a free, open-source video player for Fire TV, Android TV, and Android phones and tablets, made by christophyy95 and the Leapframe contributors. This policy explains what Leapframe keeps, what it sends and to whom. Where it says "your Fire TV", that means whichever device you use Leapframe on.
 
 ## The short version
 Leapframe has no servers of its own, so nothing about you is sent to its developer. It has no ads, tracking or analytics, and no data is sold. Everything Leapframe keeps stays on your Fire TV, apart from the backup it saves in your own Stremio account and, only if you turn it on, a locked copy of your keys and sign-ins there. It only talks to the services you set up, plus a few public services listed below.
@@ -13,6 +13,7 @@ Leapframe has no servers of its own, so nothing about you is sent to its develop
 - Sign-ins and keys: the sign-in key Stremio gives Leapframe (never your password), your home server's sign-in token, and your TMDB, IntroDB, Trakt, AniList, Jellyseerr / Overseerr and smart-home details, if you add them.
 - The parental PIN, kept only as a scrambled code (a hash), never as the PIN itself.
 - Recent problems: the last 40 things that went wrong, in plain words. It stays on the Fire TV unless you choose to share it.
+- Kinds of video that wouldn't play on this device (such as "HEVC 4K"), so other sources are picked. Leapframe doesn't send this anywhere, and it isn't in the Stremio backup or the locked copy.
 - "How it's doing": daily counts of skips, undone skips, videos with and without skip times, start times, failed streams and crashes, for the last 30 days that you watched something. They're never sent anywhere and aren't in the Stremio backup.
 Uninstalling Leapframe, or Fire TV Settings › Applications › Leapframe › Clear data, deletes all of it.
 
@@ -25,10 +26,10 @@ The copy is encrypted on your device (AES-256) with a key made from your passphr
 
 ## What is sent, and to whom
 Leapframe only sends what each feature needs:
-- Stremio (api.strem.io, link.stremio.com, Cinemeta) and the add-ons you install: your sign-in key, your library, progress and watched ticks (from the main profile, or a profile signed in with its own account), titles you search for, and the IMDb ID of what you're looking at, to find streams and details.
+- Stremio (api.strem.io, link.stremio.com, Cinemeta) and the add-ons you install: your sign-in key, your library, progress and watched ticks (from the main profile, or a profile signed in with its own account), titles you search for, the name of what you're playing (worked out from the stream's title or file name, to find which show or film it is), and the IMDb ID of what you're looking at, to find streams and details.
 - Your streaming or debrid services, through the links your add-ons provide: the video requests themselves. If "Preload the next episode" is on, the next episode's link is opened about 5 minutes early.
 - Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
-- Skip-time databases (IntroDB, SkipDB, AniSkip, and Jikan to match anime): the IMDb or anime ID, season, episode and running time of what you're playing. Your skip fixes go to IntroDB only if you add your own IntroDB key.
+- Skip-time databases (IntroDB, SkipDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
 - If you choose a folder of videos on a phone or tablet: names worked out from the file names go to Stremio's catalogue (Cinemeta) to find which titles they are. After that they're looked up like anything else you play: skip-time databases, image servers and, with your own key, TMDB. The videos themselves are never sent.
 - TMDB, with your own key: IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
 - OpenSubtitles' Stremio add-on and your subtitle add-ons, when you search for subtitles: the title's IMDb ID, with the season and episode.
