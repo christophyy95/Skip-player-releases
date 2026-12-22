@@ -1,0 +1,94 @@
+name: Take the readme's pictures
+
+# Takes the pictures in the readme from a published version on simulated devices, with a make-believe
+# home server, made-up titles and artwork drawn for this. Saves them on branches screenshots-<device>.
+on:
+  push:
+    branches: [readme-screenshots]
+
+permissions:
+  contents: read
+
+env:
+  BUILD: "165"
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: made
+        with:
+          path: out
+          key: app-${{ env.BUILD }}
+      - if: steps.made.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p out && curl -fsSL --retry 5 -o out/source.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$BUILD/leapframe-source.zip"
+          unzip -q out/source.zip
+      - if: steps.made.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - if: steps.made.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - if: steps.made.outputs.cache-hit != 'true'
+        working-directory: leapframe-source
+        run: |
+          export GITHUB_RUN_NUMBER=$BUILD SMOKE_TEST=1 TV_TEST=1     # numbered as the real version, so it isn't offered an update
+          gradle -q assembleJustplayerRelease
+          cp app/build/outputs/apk/justplayer/release/*.apk ../out/app.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: demo-app, path: out, retention-days: 3 }
+
+  pictures:
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write   # only to save the pictures' branch
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: tv, api: 30, target: android-tv, arch: x86, profile: tv_1080p }
+          - { device: phone, api: 35, target: google_apis, arch: x86_64, profile: pixel_6 }
+          - { device: tablet, api: 30, target: google_apis, arch: x86_64, profile: Nexus 9 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: demo-app, path: "${{ runner.temp }}/app" }
+      - name: Get ready
+        run: |
+          unzip -q "$RUNNER_TEMP/app/source.zip" && mv leapframe-source source
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg > /dev/null
+          bash demo/media.sh demo/art "$RUNNER_TEMP/media"
+          pip install -q uiautomator2==3.15.2 pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
+          cores: 4
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-boot-timeout: 400
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash demo/run.sh ${{ matrix.device }}
+      - name: Save the pictures
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots" && cd "$RUNNER_TEMP/shots"
+          git init -q -b "screenshots-${{ matrix.device }}" && git add -A
+          git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Build $BUILD: ${{ matrix.device }}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            push -qf "https://github.com/$GITHUB_REPOSITORY" "screenshots-${{ matrix.device }}"
