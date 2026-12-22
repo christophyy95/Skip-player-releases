@@ -5,7 +5,7 @@ def sh(c):
     try: return subprocess.run(["adb", "shell", c], capture_output=True, timeout=60).stdout.decode(errors="replace")
     except subprocess.TimeoutExpired: return "(timed out)"
 def play(f, wait=0, extra=""):
-    sh(f"am start -a android.intent.action.VIEW -t video/x-matroska -d 'http://10.0.2.2:8099/{f}' {extra} -n {APP}/com.brouken.player.PlayerActivity"); time.sleep(wait)
+    sh(f"am start -a android.intent.action.VIEW -t video/x-matroska -d 'http://10.0.2.2:8096/{f}' {extra} -n {APP}/com.brouken.player.PlayerActivity"); time.sleep(wait)
 def state():
     m = re.findall(r"state=PlaybackState \{state=(?:\w+\()?(\d+)\)?, position=(-?\d+)", "".join(p for p in sh("dumpsys media_session").split("ownerPid=")[1:] if APP in p))
     return m
@@ -33,17 +33,23 @@ def lock_at_start(f):
     play(f, 1.5); sh("input keyevent SLEEP"); time.sleep(35); sh("input keyevent WAKEUP; wm dismiss-keyguard"); time.sleep(3)
 def over_another(f):
     play("avc.mkv", 12); play(f, 12); play("hevc10.mkv", 12); play(f, 12)
+def chain(f):
+    """Signed in, from the first source: does an ordinary video play after a 10-bit one failed in the same player?"""
+    sh(f"run-as {APP} sh -c 'mkdir -p shared_prefs; echo \"<map><string name=\\\\\"authKey\\\\\">x</string></map>\" > shared_prefs/skips.xml'")
+    print(sh(f"run-as {APP} cat shared_prefs/skips.xml"))
+    play(f + "?1", 60, "--es title 'The Film' --es skipplayer.imdb tt0000001 --es skipplayer.name 'The Film' --ei skipplayer.season 0 --ei skipplayer.episode 0 --ez skipplayer.own true")
 out = []
-for name in ("plain", "turning", "home_at_start", "home_at_start_later", "home_and_back", "locking", "lock_at_start", "over_another"):
-    for f in ("avc.mkv", "hevc10.mkv"):
+print(sh("dumpsys media.player | grep -A40 -i 'hevc.decoder' | head -120"))
+for name, files in (("chain", ["hevc10.mkv"]), ("plain", ["avc.mkv", "hevc8.mkv", "hevc10.mkv"]), ("turning", ["avc.mkv"]), ("home_at_start", ["avc.mkv"]), ("home_and_back", ["avc.mkv"]), ("lock_at_start", ["avc.mkv"]), ("over_another", ["avc.mkv"])):
+    for f in files:
         sh(f"am force-stop {APP}; pm clear {APP}; input keyevent WAKEUP; wm dismiss-keyguard"); turn(0); home(); time.sleep(2)
         sh("logcat -c"); 
         t = time.strftime("%H:%M:%S")
         globals()[name](f)
         st = state()
-        problems = sh(f"su 0 cat /data/data/{APP}/shared_prefs/problems.xml") + sh(f"su 0 cat /data/data/{APP}/shared_prefs/device_video.xml")
+        problems = sh(f"su 0 cat /data/data/{APP}/shared_prefs/problems.xml") + sh(f"su 0 cat /data/data/{APP}/shared_prefs/device_video.xml /data/data/{APP}/shared_prefs/device_video_2.xml")
         log = sh("logcat -d -v time")
-        keep = [l[:260] for l in log.splitlines() if re.search(r"CodecException|abandoned|Decoder failed|decoder.*(?:error|fail)|native_dequeue|setOutputSurface|MediaCodec.*(?:rror|xception)|SurfaceUtils|Caused by|OutOfMemory|lowmemorykiller", l)]
+        keep = [l[:260] for l in log.splitlines() if "YouTube" not in l and re.search(r"CodecException|abandoned|Decoder failed|decoder.*(?:error|fail)|native_dequeue|setOutputSurface|MediaCodec.*(?:rror|xception)|SurfaceUtils|Caused by|OutOfMemory|lowmemorykiller", l)]
         text = f"\n######## {name} {f} at {t}\nstate {st}\n--problems\n{problems.strip()[:3000]}\n--log ({len(keep)})\n" + "\n".join(keep[:45])
         print(text, flush=True); out.append(text)
 open(sys.argv[1], "w").write("\n".join(out))

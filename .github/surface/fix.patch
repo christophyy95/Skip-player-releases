@@ -31,7 +31,7 @@ index dc822a6..f1a13fa 100644
          var mal = store.getCached(cacheKey)
          if (mal == null) {
 diff --git a/app/src/main/java/com/skipper/player/DeviceVideo.kt b/app/src/main/java/com/skipper/player/DeviceVideo.kt
-index a6dd0bb..b2f325d 100644
+index a6dd0bb..dd820bc 100644
 --- a/app/src/main/java/com/skipper/player/DeviceVideo.kt
 +++ b/app/src/main/java/com/skipper/player/DeviceVideo.kt
 @@ -1,7 +1,9 @@
@@ -73,7 +73,58 @@ index a6dd0bb..b2f325d 100644
          prefs = p
          touch = Touch.on(context)
          failed = p.all.mapNotNull { (k, v) -> parse(k)?.let { it to (v as? Int ?: 0) } }.toMap()
-@@ -154,6 +160,28 @@ object DeviceVideo {
+@@ -56,10 +62,19 @@ object DeviceVideo {
+         h.toIntOrNull()?.let { VideoKind(c, it, t == "true") }
+     }
+ 
+-    /** Kinds whose decoder chip says it can't manage 4K, or 4K in 10-bit (which HDR needs). With no chip for a kind at all, nothing is assumed. */
++    /** Kinds no decoder here takes in 10-bit, and kinds whose chip says it can't manage 4K, or 4K in 10-bit (which HDR needs). With no chip for a kind at all, nothing is assumed. */
+     private fun chipLimits(): List<VideoKind> {
+         val all = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder }
+-        return listOf("hevc" to MimeTypes.VIDEO_H265, "avc" to MimeTypes.VIDEO_H264, "av1" to MimeTypes.VIDEO_AV1).mapNotNull { (codec, mime) ->
++        // 10-bit at any size: here Android's own decoders count too. Many phones and tablets have none for it, and
++        // say so; the player would try regardless and fail on every one
++        val noTenBit = listOf(
++            Triple("hevc", MimeTypes.VIDEO_H265, TEN_BIT_HEVC),
++            Triple("avc", MimeTypes.VIDEO_H264, setOf(CodecProfileLevel.AVCProfileHigh10)),
++        ).filter { (_, mime, profiles) ->
++            all.filter { d -> d.supportedTypes.any { it.equals(mime, ignoreCase = true) } }
++                .none { d -> d.getCapabilitiesForType(mime).profileLevels.any { it.profile in profiles } }
++        }.map { (codec, _, _) -> VideoKind(codec, 480, true) }
++        return noTenBit + listOf("hevc" to MimeTypes.VIDEO_H265, "avc" to MimeTypes.VIDEO_H264, "av1" to MimeTypes.VIDEO_AV1).mapNotNull { (codec, mime) ->
+             val chips = all.filter { d ->
+                 d.supportedTypes.any { it.equals(mime, ignoreCase = true) } &&
+                     if (Build.VERSION.SDK_INT >= 29) d.isHardwareAccelerated
+@@ -77,6 +92,9 @@ object DeviceVideo {
+ 
+     fun limits(): List<VideoKind> = tooBig + failed.filter { (k, n) -> n >= if (touch && k.height == 2160) 1 else 2 }.keys
+ 
++    /** Known not to play here, so there's nothing to gain by trying again. */
++    fun cannotPlay(k: VideoKind): Boolean = limits().any { it.codec == k.codec && k.height >= it.height && (k.tenBit || !it.tenBit) }
++
+     /** The chip failed on this kind of video. The same file failing again tells us nothing new. */
+     @Synchronized
+     fun noteFailed(k: VideoKind, url: String) {
+@@ -107,6 +125,8 @@ object DeviceVideo {
+             when {
+                 codec != null && codec != l.codec -> Risk.NONE
+                 height in 1 until l.height -> Risk.NONE
++                // 10-bit H.264 is rare enough (mostly anime) that it gets a mention when it is
++                l.codec == "avc" && codec == "avc" && l.tenBit && !tenBit -> Risk.NONE
+                 codec == null || height == 0 || (l.tenBit && !tenBit) -> Risk.UNSURE
+                 else -> Risk.WONT_PLAY
+             }
+@@ -127,7 +147,8 @@ object DeviceVideo {
+         val tenBit = f.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION ||
+             transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG ||
+             (f.colorInfo?.lumaBitdepth ?: 0) >= 10 ||
+-            (codec == "hevc" && f.codecs?.split('.')?.getOrNull(1) == "2")
++            (codec == "hevc" && f.codecs?.split('.')?.getOrNull(1) == "2") ||
++            (codec == "avc" && f.codecs?.split('.')?.getOrNull(1)?.startsWith("6E", ignoreCase = true) == true)
+         return VideoKind(codec, bucket(f.width, f.height), tenBit)
+     }
+ 
+@@ -154,6 +175,28 @@ object DeviceVideo {
      fun chipFailed(e: PlaybackException): Boolean =
          (e.cause as? MediaCodecDecoderException)?.codecInfo?.softwareOnly == false
  
@@ -163,7 +214,7 @@ index 01a04d1..8c73af0 100644
              if (a.failed.isNotEmpty() && !Net.online(store.app)) break
              change(v.uri) { it.copy(
 diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
-index f9d8d34..7759cc5 100644
+index f9d8d34..7dce45d 100644
 --- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
 +++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
 @@ -155,6 +155,16 @@ open class PlayerActivity : Activity() {
@@ -183,7 +234,7 @@ index f9d8d34..7759cc5 100644
      /** How long the video chip has been playing this source, in ticks: a minute shows it can manage it. */
      private var chipTicks = 0
      /** On while a file the video chip failed on is being played with Android's own decoder instead. */
-@@ -1003,18 +1013,20 @@ open class PlayerActivity : Activity() {
+@@ -1003,18 +1013,22 @@ open class PlayerActivity : Activity() {
              retriesForThisSource++
              toast("Connection problem, retrying… ($retriesForThisSource)")
              handler.postDelayed({
@@ -194,10 +245,13 @@ index f9d8d34..7759cc5 100644
          }
          val kind = DeviceVideo.failedKind(error)
          val what = kind?.let { " [$it]" } ?: ""
-+        val why = if (kind != null) " (${DeviceVideo.detail(this, error)})" else cause
-+        if (kind != null && recoverPicture(error, "$where$what", why)) return
-         if (kind != null && !softwareVideo) {
+-        if (kind != null && !softwareVideo) {
 -            DeviceVideo.noteFailed(kind, rawUri.toString())
++        val why = if (kind != null) " (${DeviceVideo.detail(this, error)})" else cause
++        // A kind this device has no decoder for goes straight to another source
++        val hopeless = kind != null && DeviceVideo.cannotPlay(kind)
++        if (kind != null && !hopeless && recoverPicture(error, "$where$what", why)) return
++        if (kind != null && !hopeless && !softwareVideo) {
 +            suspects += kind to rawUri.toString()
              // Up to 1080p, Android can usually decode the picture itself, without the video chip: same file, same place
              if (kind.height <= 1080 && DeviceVideo.chipFailed(error)) {
@@ -207,14 +261,14 @@ index f9d8d34..7759cc5 100644
                  toast("The video chip couldn't play this. Trying another way…", 4000)
                  p.seekTo(lastGoodPosition)
                  p.prepare()
-@@ -1022,14 +1034,18 @@ open class PlayerActivity : Activity() {
+@@ -1022,14 +1036,18 @@ open class PlayerActivity : Activity() {
              }
          }
          store.count(Health.STREAM_FAILED)
 -        // Another source can fail the same way, so a picture this device can't decode gets a few goes
 -        val again = if (kind != null) decodeSwitches++ < 4 else !switchingSource
 +        // Android's own decoder failed too, on an ordinary size: it isn't the kind of video that's the trouble
-+        val bothFailed = kind != null && softwareVideo
++        val bothFailed = kind != null && softwareVideo && !hopeless
 +        if (bothFailed) suspects.removeAll { it.second == rawUri.toString() }
 +        // Another source can fail the same way, so a picture this device can't decode gets two more goes, or one when nothing decodes
 +        val again = if (kind != null) decodeSwitches++ < (if (bothFailed) 1 else 2) else !switchingSource
@@ -230,7 +284,7 @@ index f9d8d34..7759cc5 100644
              toast(if (own != null) (if (network) "Couldn't open this file. Has it been moved, or its SD card taken out?" else "This device couldn't play this file: ${StreamFault.words(error)}.")
                  else "Couldn't play this: ${StreamFault.words(error)}. Press Back to return to Stremio.", 10000)
          }
-@@ -1044,10 +1060,68 @@ open class PlayerActivity : Activity() {
+@@ -1044,10 +1062,68 @@ open class PlayerActivity : Activity() {
          return Stremio.findStreams(auth, imdb, season, episode, ref)
      }
  
@@ -299,7 +353,7 @@ index f9d8d34..7759cc5 100644
      }
  
      /** With [playableOnly], leaves out the kinds of video this device is known to fail on. */
-@@ -1087,7 +1161,7 @@ open class PlayerActivity : Activity() {
+@@ -1087,7 +1163,7 @@ open class PlayerActivity : Activity() {
          lastSeekAt = System.currentTimeMillis()
          p.setMediaItem(MediaItem.fromUri(uri), positionMs)
          p.prepare()
@@ -308,7 +362,7 @@ index f9d8d34..7759cc5 100644
          toast("Playing from ${option.addon}: ${option.label.take(60)}", 4000)
      }
  
-@@ -1183,7 +1257,7 @@ open class PlayerActivity : Activity() {
+@@ -1183,7 +1259,7 @@ open class PlayerActivity : Activity() {
              }
              if (id != null) loadDetails(id, ep) { post(it) }
              val sources = (if (id != null) SkipSources.sources(id, ep.season, ep.episode, dur) else emptyList()) +
@@ -317,7 +371,7 @@ index f9d8d34..7759cc5 100644
              val answer = SkipSources.fetch(sources) { a -> post { useOnline(a) } }
              val failed = (if (searchFailed != null) listOf("Stremio's catalogue") else emptyList()) + answer.failed
              if (failed.isNotEmpty() && retry == 0)
-@@ -1306,6 +1380,11 @@ open class PlayerActivity : Activity() {
+@@ -1306,6 +1382,11 @@ open class PlayerActivity : Activity() {
          if (dur <= 0) return
          val pos = p.currentPosition
          if (p.playbackState == Player.STATE_READY) lastGoodPosition = pos
@@ -329,7 +383,7 @@ index f9d8d34..7759cc5 100644
          if (!softwareVideo && p.isPlaying && ++chipTicks == 150) DeviceVideo.kind(p.videoFormat)?.let { DeviceVideo.notePlayed(it) }
          // Remember you've watched this episode once you're past halfway (used for smart recap skipping)
          if (!stremioTicked && pos > dur * 9 / 10) tickWatchedInStremio()
-@@ -2707,6 +2786,8 @@ open class PlayerActivity : Activity() {
+@@ -2707,6 +2788,8 @@ open class PlayerActivity : Activity() {
  
      override fun onStart() {
          super.onStart()
@@ -338,7 +392,7 @@ index f9d8d34..7759cc5 100644
          RemoteServer.handler = remoteHandler
          RemoteServer.start()
          Together.listener = togetherListener
-@@ -2717,6 +2798,7 @@ open class PlayerActivity : Activity() {
+@@ -2717,6 +2800,7 @@ open class PlayerActivity : Activity() {
  
      override fun onStop() {
          super.onStop()
@@ -371,3 +425,22 @@ index 0000000..33229e2
 +        )) assertEquals(meta, anime, AniSkip.isAnime(JSONObject(meta)))
 +    }
 +}
+diff --git a/app/src/test/java/com/skipper/player/DeviceVideoTest.kt b/app/src/test/java/com/skipper/player/DeviceVideoTest.kt
+index cad3353..a0d5ae9 100644
+--- a/app/src/test/java/com/skipper/player/DeviceVideoTest.kt
++++ b/app/src/test/java/com/skipper/player/DeviceVideoTest.kt
+@@ -39,6 +39,14 @@ class DeviceVideoTest {
+         assertEquals(listOf("4k", "unsure", "hd", "download"), Stremio.rank(list, emptyList()).map { it.url })
+     }
+ 
++    @Test fun noTenBitAtAll() {
++        val limits = listOf(VideoKind("hevc", 480, true), VideoKind("avc", 480, true))
++        assertEquals(Risk.WONT_PLAY, DeviceVideo.risk("The.Show.S02E03.1080p.x265.10bit", limits))
++        assertEquals(Risk.UNSURE, DeviceVideo.risk("The.Show.S02E03.1080p.x265", limits))
++        assertEquals(Risk.NONE, DeviceVideo.risk("The.Show.S02E03.1080p.x264", limits))
++        assertEquals(Risk.WONT_PLAY, DeviceVideo.risk("[Group] The Show 03 1080p x264 10bit", limits))
++    }
++
+     @Test fun croppedFilms() {
+         assertEquals(2160, DeviceVideo.bucket(3840, 1600))
+         assertEquals(1080, DeviceVideo.bucket(1920, 800))
