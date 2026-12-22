@@ -2,7 +2,7 @@
 
 # Leapframe
 
-**A free video player and home screen for Fire TV and Android TV that skips the boring bits.** It plays from your **Stremio** add-ons, your own **Jellyfin** server, or both, and automatically skips intros, recaps and end credits.
+**A free video player and home screen for Fire TV, Android TV, and Android phones and tablets that skips the boring bits.** It plays from your **Stremio** add-ons, your own **Plex, Jellyfin or Emby** server, or both, and automatically skips intros, recaps and end credits.
 
 - **Skips intros, recaps and credits** using community skip times (IntroDB, SkipDB, AniSkip), with a Skip button or fully automatic. Fix a wrong time in a few presses.
 - **Next episode, automatically**, with a countdown, and your progress synced back to Stremio's Continue Watching and to Jellyfin.
@@ -11,6 +11,8 @@
 - **Your own Plex, Jellyfin or Emby library** alongside Stremio: rows, search, direct play and progress synced back.
 - **Trakt** scrobbling with Up next and watchlist rows, **AniList** for anime, **Jellyseerr/Overseerr** requests, trailers and "streaming on" for each title, and a **Home Assistant** webhook so your lights can follow along.
 - **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, profiles for each person, kids timer with a parental PIN and age limit, styled anime subtitles, Alexa voice control, phone remote and watch together.
+- **On your phone or tablet too** (new): the same app, with screens that fit and touch controls in place of the remote.
+- **One login for all your devices**: your skip fixes and settings follow your Stremio account. Turn on the *locked copy* and your keys, home server, profiles and PINs come back too, encrypted with a passphrase only you know.
 - **Make it yours**: a theme colour wheel, home rows you can hide and reorder, a home screen that remembers your place in every row, and a player you can set up your way: what the remote's held buttons do, the seek jump, the control bar, clock and time left, the Skip button, subtitle fonts and colours, skipping per show, playback speed and the next-episode countdown.
 
 Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
@@ -22,6 +24,22 @@ Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
 3. Open **Leapframe** from your apps and follow the welcome screen: sign in to Stremio with your phone (QR code), connect your Plex, Jellyfin or Emby server, or both.
 
 After that, Leapframe updates itself: it shows an **Update** button when there's a new version.
+
+### On an Android phone or tablet
+
+1. Open **[is.gd/leapframe](https://is.gd/leapframe)** in the phone's browser and download the app (Android 7.1 or newer).
+2. Open the download. Android asks you to allow your browser to install apps: switch it on, then choose **Install**.
+3. Open **Leapframe** and sign in to Stremio, connect your home server, or both.
+
+Phone and tablet support is new. It's been tested on simulated phones and a tablet, but not yet on many real ones, so please report anything that doesn't fit or respond. There's no iPhone or iPad version.
+
+### A second device
+
+Sign in to the same Stremio account and your skip fixes, settings and resume points come across. To bring your keys, home server sign-in, profiles and PINs as well, first turn on **Settings › Backup & data › Locked copy of keys and sign-ins** on the device you already use, then type its passphrase on the new one. Trakt needs connecting on each device. Nobody can recover a forgotten passphrase, so keep it safe.
+
+### Test versions
+
+New versions appear here first marked *Pre-release*. They may have faults. To try them early, turn on **Settings › Updates › Test versions**; otherwise you're only offered versions that have been approved.
 
 ### Which file?
 
@@ -46,7 +64,7 @@ A free key from [themoviedb.org](https://www.themoviedb.org/settings/api) (*Sett
 
 - **The guide**: in the app, *Settings › Guide*.
 - **Screenshots**: *Settings › Take a screenshot* captures the screen you're on and gives you a QR code to save it on your phone.
-- **Problems or ideas**: *Settings › Report a problem* in the app, or [open an issue](https://github.com/christophyy95/Skip-player-releases/issues). Include your Fire TV model and a photo of *Help & info › Recent problems*. Please don't post photos of *What was detected*: it can contain private links to your accounts.
+- **Problems or ideas**: *Settings › Report a problem* in the app, or [open an issue](https://github.com/christophyy95/Skip-player-releases/issues). Include your Fire TV, phone or tablet model and a photo of *Help & info › Recent problems*. Please don't post photos of *What was detected*: it can contain private links to your accounts.
 
 ## Support
 
@@ -65,4 +83,4 @@ Leapframe is free and every feature works without paying. If you'd like to help 
 
 ## Privacy
 
-No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB and AniSkip (to look up skip times; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only, and the age limit asks TMDB for a title's rating. Passwords are never stored; sign-ins, keys, addresses and the parental PIN (kept only as a scrambled code) stay on the Fire TV and out of the Stremio backup. Profiles keep their own watch history on the Fire TV. The full [privacy policy](PRIVACY.md) is also in the app: *Settings › Privacy policy*.
+No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB and AniSkip (to look up skip times; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only, and the age limit asks TMDB for a title's rating. Passwords are never stored; sign-ins, keys, addresses and the parental PIN (kept only as a scrambled code) stay on the Fire TV and out of the Stremio backup, unless you turn on the locked copy, which is encrypted with your own passphrase. Profiles keep their own watch history on the Fire TV. The full [privacy policy](PRIVACY.md) is also in the app: *Settings › Privacy policy*.
