@@ -1,0 +1,97 @@
+{
+ "group": "skipping",
+ "results": [
+  {
+   "name": "The intro is skipped by itself, from the file's chapters",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 46
+  },
+  {
+   "name": "◀ undoes a skip, and it isn't skipped again",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 29
+  },
+  {
+   "name": "Put right after undoing: “there's no intro here”",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 62
+  },
+  {
+   "name": "Put right after undoing: “it ended in the wrong place”, then mark the end",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "Intro saved: 1:00 to 1:23 (video was at 83 s)"
+   ],
+   "seconds": 51
+  },
+  {
+   "name": "Put right after undoing: “always ask first on this show”",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 48
+  },
+  {
+   "name": "Skip button: OK skips; and “leave alone” leaves it alone",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 67
+  },
+  {
+   "name": "Marking an intro by hand, and the next episode uses it",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 63
+  },
+  {
+   "name": "Recap: offered at first, skipped by itself after yesterday's episode",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 21
+  },
+  {
+   "name": "Credits are skipped to the end, and the counts add up",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 53
+  },
+  {
+   "name": "A real show: identified, and its skip times found online",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "Skip times in use: / • Intro: 1:48 to 2:06 (SkipDB) / • Credits: 40:30 to 48:00 (SkipDB)"
+   ],
+   "seconds": 31
+  },
+  {
+   "name": "An unknown show isn't taken for a real one",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 26
+  }
+ ]
+}
