@@ -1,0 +1,231 @@
+
+######## chain hevc10.mkv at 18:10:51
+state [('3', '24171')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797963053541,&quot;m&quot;:&quot;Stream failed on 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (OMX.google.hevc.decoder; IllegalStateException; in native_dequeueOutputBuffer; 1737 MB free). Switched to another source.&quot;},{&quot;t&quot;:1797963059130,&quot;m&quot;:&quot;The Film kept stopping to load on Pretend&quot;}]</string>
+</map>
+--log (37)
+12-22 18:10:48.893 E/AwarenessRouterSyncMgr( 4218): Caused by: java.lang.IllegalStateException: Account associated with identity was null
+12-22 18:10:50.170 W/Auth    ( 1206): Caused by: gai: Account has no password.
+12-22 18:10:50.184 W/Auth    ( 1206): Caused by: gai: Account has no password.
+12-22 18:10:50.646 E/BugleRcsEngine( 3074): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 18:10:52.098 D/SurfaceUtils( 4668): connecting to surface 0x77606a3c7960, reason connectToSurface
+12-22 18:10:52.102 D/SurfaceUtils( 4668): disconnecting from surface 0x77606a3c7960, reason connectToSurface(reconnect)
+12-22 18:10:52.103 D/SurfaceUtils( 4668): connecting to surface 0x77606a3c7960, reason connectToSurface(reconnect)
+12-22 18:10:52.131 E/ACodec  ( 4668): [OMX.google.hevc.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:10:52.379 E/BugleRcsEngine( 3074): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 18:10:52.472 D/SurfaceUtils( 4668): disconnecting from surface 0x77606a3c7960, reason disconnectFromSurface
+12-22 18:10:52.883 E/MediaCodecVideoRenderer( 4668): Video codec error
+12-22 18:10:52.883 E/MediaCodecVideoRenderer( 4668):   java.lang.IllegalStateException
+12-22 18:10:52.883 E/MediaCodecVideoRenderer( 4668):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:10:52.884 E/ExoPlayerImplInternal( 4668):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:10:52.884 E/ExoPlayerImplInternal( 4668):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: OMX.google.hevc.decoder
+12-22 18:10:52.884 E/ExoPlayerImplInternal( 4668):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:10:52.884 E/ExoPlayerImplInternal( 4668):   Caused by: java.lang.IllegalStateException
+12-22 18:10:52.884 E/ExoPlayerImplInternal( 4668):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:10:54.786 D/SurfaceUtils( 4668): connecting to surface 0x77606a3d45c0, reason connectToSurface
+12-22 18:10:54.786 D/SurfaceUtils( 4668): disconnecting from surface 0x77606a3d45c0, reason connectToSurface(reconnect)
+12-22 18:10:54.786 D/SurfaceUtils( 4668): connecting to surface 0x77606a3d45c0, reason connectToSurface(reconnect)
+12-22 18:10:54.787 E/ACodec  ( 4668): [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:10:54.814 D/SurfaceUtils( 4668): disconnecting from surface 0x77606a3d45c0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:10:54.814 D/SurfaceUtils( 4668): connecting to surface 0x77606a3d45c0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:10:54.814 D/SurfaceUtils( 4668): set up nativeWindow 0x77606a3d45c0 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:10:54.925 W/MDM     ( 1448): Caused by: java.lang.SecurityException: Neither user 10117 nor current process has android.permission.MANAGE_DEVICE_ADMINS.
+12-22 18:10:54.925 W/MDM     ( 1448): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 18:10:59.717 E/MendelPackageState( 2005): Caused by: com.google.android.gms.common.api.m: 29500: Empty (package not registered?) or malformed snapshot token: 
+12-22 18:10:59.854 E/MendelPackageState( 2005): Caused by: com.google.android.gms.common.api.m: 29500: Empty (package not registered?) or malformed snapshot token: 
+12-22 18:11:00.085 E/MendelPackageState( 2005): Caused by: com.google.android.gms.common.api.m: 29500: Empty (package not registered?) or malformed snapshot token: 
+12-22 18:11:00.094 E/MendelPackageState( 2005): Caused by: com.google.android.gms.common.api.m: 29500: Empty (package not registered?) or malformed snapshot token: 
+12-22 18:11:00.487 E/MendelPackageState( 2005): Caused by: com.google.android.gms.common.api.m: 29500: Empty (package not registered?) or malformed snapshot token: 
+12-22 18:11:18.590 E/AwarenessRouterSyncMgr( 5678): Caused by: java.lang.IllegalStateException: Account associated with identity was null
+12-22 18:11:19.807 W/Auth    ( 1206): Caused by: gai: Account has no password.
+12-22 18:11:19.856 W/Auth    ( 1206): Caused by: gai: Account has no password.
+12-22 18:11:20.005 W/MDM     ( 1448): Caused by: java.lang.SecurityException: Neither user 10117 nor current process has android.permission.MANAGE_DEVICE_ADMINS.
+12-22 18:11:20.005 W/MDM     ( 1448): Caused by: android.os.RemoteException: Remote stack trace:
+
+######## plain hevc10.mkv at 18:11:55
+state [('7', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797963116928,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (OMX.google.hevc.decoder; IllegalStateException; in native_dequeueOutputBuffer; 1774 MB free)&quot;}]</string>
+</map>
+--log (17)
+12-22 18:11:55.882 D/SurfaceUtils( 6820): connecting to surface 0x77606a3cdf90, reason connectToSurface
+12-22 18:11:55.883 D/SurfaceUtils( 6820): disconnecting from surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:11:55.884 D/SurfaceUtils( 6820): connecting to surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:11:55.887 E/ACodec  ( 6820): [OMX.google.hevc.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:11:55.915 D/SurfaceUtils( 6820): disconnecting from surface 0x77606a3cdf90, reason disconnectFromSurface
+12-22 18:11:55.917 E/MediaCodecVideoRenderer( 6820): Video codec error
+12-22 18:11:55.917 E/MediaCodecVideoRenderer( 6820):   java.lang.IllegalStateException
+12-22 18:11:55.917 E/MediaCodecVideoRenderer( 6820):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:11:55.918 E/ExoPlayerImplInternal( 6820):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:11:55.918 E/ExoPlayerImplInternal( 6820):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: OMX.google.hevc.decoder
+12-22 18:11:55.918 E/ExoPlayerImplInternal( 6820):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:11:55.918 E/ExoPlayerImplInternal( 6820):   Caused by: java.lang.IllegalStateException
+12-22 18:11:55.918 E/ExoPlayerImplInternal( 6820):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:11:56.918 V/AvrcpMediaPlayerWrapper(  735): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=117396, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoR
+12-22 18:11:56.919 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=117396, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+12-22 18:11:56.933 V/AvrcpMediaPlayerWrapper(  735): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=117411, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoR
+12-22 18:11:57.682 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=117411, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+
+######## plain avc.mkv at 18:12:25
+state [('3', '19283')]
+--problems
+
+--log (7)
+12-22 18:12:25.331 D/SurfaceUtils( 7103): connecting to surface 0x77606a3cdf90, reason connectToSurface
+12-22 18:12:25.332 D/SurfaceUtils( 7103): disconnecting from surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:12:25.332 D/SurfaceUtils( 7103): connecting to surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:12:25.333 E/ACodec  ( 7103): [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:12:25.343 D/SurfaceUtils( 7103): disconnecting from surface 0x77606a3cdf90, reason setNativeWindowSizeFormatAndUsage
+12-22 18:12:25.353 D/SurfaceUtils( 7103): connecting to surface 0x77606a3cdf90, reason setNativeWindowSizeFormatAndUsage
+12-22 18:12:25.353 D/SurfaceUtils( 7103): set up nativeWindow 0x77606a3cdf90 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+
+######## over_another avc.mkv at 18:12:53
+state [('7', '0'), ('2', '19086')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797963198688,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (OMX.google.hevc.decoder; IllegalStateException; in native_dequeueOutputBuffer; 1892 MB free)&quot;}]</string>
+</map>
+--log (32)
+12-22 18:12:53.660 D/SurfaceUtils( 7268): connecting to surface 0x77606a3cdf90, reason connectToSurface
+12-22 18:12:53.661 D/SurfaceUtils( 7268): disconnecting from surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:12:53.661 D/SurfaceUtils( 7268): connecting to surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:12:53.662 E/ACodec  ( 7268): [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:12:53.703 D/SurfaceUtils( 7268): disconnecting from surface 0x77606a3cdf90, reason setNativeWindowSizeFormatAndUsage
+12-22 18:12:53.703 D/SurfaceUtils( 7268): connecting to surface 0x77606a3cdf90, reason setNativeWindowSizeFormatAndUsage
+12-22 18:12:53.703 D/SurfaceUtils( 7268): set up nativeWindow 0x77606a3cdf90 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:13:18.188 D/SurfaceUtils( 7268): connecting to surface 0x77606a3dabf0, reason connectToSurface
+12-22 18:13:18.195 D/SurfaceUtils( 7268): disconnecting from surface 0x77606a3dabf0, reason connectToSurface(reconnect)
+12-22 18:13:18.195 D/SurfaceUtils( 7268): connecting to surface 0x77606a3dabf0, reason connectToSurface(reconnect)
+12-22 18:13:18.199 E/ACodec  ( 7268): [OMX.google.hevc.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:13:18.304 D/SurfaceUtils( 7268): disconnecting from surface 0x77606a3dabf0, reason disconnectFromSurface
+12-22 18:13:18.390 D/SurfaceUtils( 7268): connecting to surface 0x77606a3e1220, reason connectToSurface
+12-22 18:13:18.390 D/SurfaceUtils( 7268): disconnecting from surface 0x77606a3e1220, reason connectToSurface(reconnect)
+12-22 18:13:18.390 D/SurfaceUtils( 7268): connecting to surface 0x77606a3e1220, reason connectToSurface(reconnect)
+12-22 18:13:18.395 D/SurfaceUtils( 7268): disconnecting from surface 0x77606a3e1220, reason setNativeWindowSizeFormatAndUsage
+12-22 18:13:18.395 D/SurfaceUtils( 7268): connecting to surface 0x77606a3e1220, reason setNativeWindowSizeFormatAndUsage
+12-22 18:13:18.395 D/SurfaceUtils( 7268): set up nativeWindow 0x77606a3e1220 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:13:18.396 D/SurfaceUtils( 7268): disconnecting from surface 0x77606a3cdf90, reason disconnectFromSurface
+12-22 18:13:18.413 E/MediaCodecVideoRenderer( 7268): Video codec error
+12-22 18:13:18.413 E/MediaCodecVideoRenderer( 7268):   java.lang.IllegalStateException
+12-22 18:13:18.413 E/MediaCodecVideoRenderer( 7268):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:13:18.415 E/ExoPlayerImplInternal( 7268):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:13:18.415 E/ExoPlayerImplInternal( 7268):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: OMX.google.hevc.decoder
+12-22 18:13:18.415 E/ExoPlayerImplInternal( 7268):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:13:18.415 E/ExoPlayerImplInternal( 7268):   Caused by: java.lang.IllegalStateException
+12-22 18:13:18.415 E/ExoPlayerImplInternal( 7268):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:13:18.660 V/AvrcpMediaPlayerWrapper(  735): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=199124, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoR
+12-22 18:13:18.660 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=199124, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+12-22 18:13:18.662 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=199124, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+12-22 18:13:18.663 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=199124, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+12-22 18:13:18.691 V/AvrcpMediaPlayerWrapper(  735): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=199169, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoR
+
+######## over_another hevc10.mkv at 18:13:45
+state [('7', '0'), ('7', '0'), ('7', '0'), ('2', '6888')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797963238796,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (OMX.google.hevc.decoder; IllegalStateException; in native_dequeueOutputBuffer; 1933 MB free)&quot;},{&quot;t&quot;:1797963249580,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (OMX.google.hevc.decoder; IllegalStateException; in native_dequeueOutputBuffer; 1810 MB free)&quot;},{&quot;t&quot;:1797963261496,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (OMX.google.hevc.decoder; IllegalStateException; in native_dequeueInputBuffer; 1713 MB free)&quot;}]</string>
+</map>
+--log (67)
+12-22 18:13:45.915 D/SurfaceUtils( 7482): connecting to surface 0x77606a3cdf90, reason connectToSurface
+12-22 18:13:45.916 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:13:45.916 D/SurfaceUtils( 7482): connecting to surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:13:45.916 E/ACodec  ( 7482): [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:13:45.943 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3cdf90, reason setNativeWindowSizeFormatAndUsage
+12-22 18:13:45.943 D/SurfaceUtils( 7482): connecting to surface 0x77606a3cdf90, reason setNativeWindowSizeFormatAndUsage
+12-22 18:13:45.944 D/SurfaceUtils( 7482): set up nativeWindow 0x77606a3cdf90 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:13:58.118 D/SurfaceUtils( 7482): connecting to surface 0x77606a3dce00, reason connectToSurface
+12-22 18:13:58.118 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3dce00, reason connectToSurface(reconnect)
+12-22 18:13:58.118 D/SurfaceUtils( 7482): connecting to surface 0x77606a3dce00, reason connectToSurface(reconnect)
+12-22 18:13:58.129 E/ACodec  ( 7482): [OMX.google.hevc.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:13:58.399 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3dce00, reason disconnectFromSurface
+12-22 18:13:58.544 E/MediaCodecVideoRenderer( 7482): Video codec error
+12-22 18:13:58.544 E/MediaCodecVideoRenderer( 7482):   java.lang.IllegalStateException
+12-22 18:13:58.544 E/MediaCodecVideoRenderer( 7482):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:13:58.549 D/SurfaceUtils( 7482): connecting to surface 0x77606a3e1220, reason connectToSurface
+12-22 18:13:58.549 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3e1220, reason connectToSurface(reconnect)
+12-22 18:13:58.549 D/SurfaceUtils( 7482): connecting to surface 0x77606a3e1220, reason connectToSurface(reconnect)
+12-22 18:13:58.550 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3e1220, reason setNativeWindowSizeFormatAndUsage
+12-22 18:13:58.550 D/SurfaceUtils( 7482): connecting to surface 0x77606a3e1220, reason setNativeWindowSizeFormatAndUsage
+12-22 18:13:58.550 D/SurfaceUtils( 7482): set up nativeWindow 0x77606a3e1220 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:13:58.550 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3cdf90, reason disconnectFromSurface
+12-22 18:13:58.550 E/ExoPlayerImplInternal( 7482):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:13:58.550 E/ExoPlayerImplInternal( 7482):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: OMX.google.hevc.decoder
+12-22 18:13:58.550 E/ExoPlayerImplInternal( 7482):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:13:58.550 E/ExoPlayerImplInternal( 7482):   Caused by: java.lang.IllegalStateException
+12-22 18:13:58.550 E/ExoPlayerImplInternal( 7482):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:13:58.799 V/AvrcpMediaPlayerWrapper(  735): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=239266, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoR
+12-22 18:13:58.799 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=239276, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+12-22 18:13:58.802 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=239276, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+12-22 18:14:08.787 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=239276, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+12-22 18:14:08.790 D/AvrcpMediaPlayerList(  735): sendMediaUpdate state=PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=239276, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, form
+12-22 18:14:09.208 D/SurfaceUtils( 7482): connecting to surface 0x77606a3e7850, reason connectToSurface
+12-22 18:14:09.208 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3e7850, reason connectToSurface(reconnect)
+12-22 18:14:09.208 D/SurfaceUtils( 7482): connecting to surface 0x77606a3e7850, reason connectToSurface(reconnect)
+12-22 18:14:09.216 E/ACodec  ( 7482): [OMX.google.hevc.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:14:09.390 V/AvrcpMediaPlayerWrapper(  735): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=7, position=0, buffered position=0, speed=0.0, updated=249864, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoR
+12-22 18:14:09.396 D/SurfaceUtils( 7482): disconnecting from surface 0x77606a3e7850, reason disconnectFromSurface
+12-22 18:14:09.515 E/MediaCodecVideoRenderer( 7482): Video codec error
+12-22 18:14:09.515 E/MediaCodecVideoRenderer( 7482):   java.lang.IllegalStateException
+12-22 18:14:09.515 E/MediaCodecVideoRenderer( 7482):       at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+12-22 18:14:09.516 E/ExoPlayerImplInternal( 7482):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 18:14:09.516 E/ExoPlayerImplInternal( 7482):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: OMX.google.hevc.decoder
+12-22 18:14:09.516 E/ExoPlayerImplInternal( 7482):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 18:14:09.516 E/ExoPlayerImplInternal( 7482):   Caused by: java.lang.IllegalStateException
+
+######## home_and_back avc.mkv at 18:14:37
+state [('2', '8916')]
+--problems
+
+--log (63)
+12-22 18:14:37.362 D/SurfaceUtils( 7718): connecting to surface 0x77606a3cdf90, reason connectToSurface
+12-22 18:14:37.365 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:14:37.365 D/SurfaceUtils( 7718): connecting to surface 0x77606a3cdf90, reason connectToSurface(reconnect)
+12-22 18:14:37.368 E/ACodec  ( 7718): [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+12-22 18:14:37.427 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3cdf90, reason setNativeWindowSizeFormatAndUsage
+12-22 18:14:37.427 D/SurfaceUtils( 7718): connecting to surface 0x77606a3cdf90, reason setNativeWindowSizeFormatAndUsage
+12-22 18:14:37.428 D/SurfaceUtils( 7718): set up nativeWindow 0x77606a3cdf90 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:14:50.399 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason connectToSurface
+12-22 18:14:50.399 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3d01a0, reason connectToSurface(reconnect)
+12-22 18:14:50.399 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason connectToSurface(reconnect)
+12-22 18:14:50.400 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3d01a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:14:50.400 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:14:50.400 D/SurfaceUtils( 7718): set up nativeWindow 0x77606a3d01a0 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:14:50.400 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3cdf90, reason disconnectFromSurface
+12-22 18:14:57.685 D/SurfaceUtils( 7718): connecting to surface 0x77606a3ae0a0, reason connectToSurface
+12-22 18:14:57.693 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3ae0a0, reason connectToSurface(reconnect)
+12-22 18:14:57.695 D/SurfaceUtils( 7718): connecting to surface 0x77606a3ae0a0, reason connectToSurface(reconnect)
+12-22 18:14:57.713 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3ae0a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:14:57.713 D/SurfaceUtils( 7718): connecting to surface 0x77606a3ae0a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:14:57.714 D/SurfaceUtils( 7718): set up nativeWindow 0x77606a3ae0a0 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:14:57.724 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3d01a0, reason disconnectFromSurface
+12-22 18:15:04.499 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason connectToSurface
+12-22 18:15:04.499 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3d01a0, reason connectToSurface(reconnect)
+12-22 18:15:04.499 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason connectToSurface(reconnect)
+12-22 18:15:04.515 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3d01a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:15:04.515 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:15:04.515 D/SurfaceUtils( 7718): set up nativeWindow 0x77606a3d01a0 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:15:04.515 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3ae0a0, reason disconnectFromSurface
+12-22 18:15:13.075 D/SurfaceUtils( 7718): connecting to surface 0x77606a3ae0a0, reason connectToSurface
+12-22 18:15:13.082 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3ae0a0, reason connectToSurface(reconnect)
+12-22 18:15:13.082 D/SurfaceUtils( 7718): connecting to surface 0x77606a3ae0a0, reason connectToSurface(reconnect)
+12-22 18:15:13.086 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3ae0a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:15:13.089 D/SurfaceUtils( 7718): connecting to surface 0x77606a3ae0a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:15:13.089 D/SurfaceUtils( 7718): set up nativeWindow 0x77606a3ae0a0 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:15:13.182 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3d01a0, reason disconnectFromSurface
+12-22 18:15:19.777 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason connectToSurface
+12-22 18:15:19.777 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3d01a0, reason connectToSurface(reconnect)
+12-22 18:15:19.777 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason connectToSurface(reconnect)
+12-22 18:15:19.780 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3d01a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:15:19.780 D/SurfaceUtils( 7718): connecting to surface 0x77606a3d01a0, reason setNativeWindowSizeFormatAndUsage
+12-22 18:15:19.780 D/SurfaceUtils( 7718): set up nativeWindow 0x77606a3d01a0 for 1920x1080, color 0x13, rotation 0, usage 0x1002900
+12-22 18:15:19.786 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3ae0a0, reason disconnectFromSurface
+12-22 18:15:28.082 D/SurfaceUtils( 7718): connecting to surface 0x77606a3ae0a0, reason connectToSurface
+12-22 18:15:28.083 D/SurfaceUtils( 7718): disconnecting from surface 0x77606a3ae0a0, reason connectToSurface(reconnect)
+12-22 18:15:28.084 D/SurfaceUtils( 7718): connecting to surface 0x77606a3ae0a0, reason connectToSurface(reconnect)
