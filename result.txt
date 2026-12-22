@@ -1,0 +1,303 @@
+
+######## chain hevc10.mkv at 17:50:59
+state [('6', '42607'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797961862218,&quot;m&quot;:&quot;The video chip failed on 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (Decoder failed: c2.goldfish.hevc.decoder). Trying without it.&quot;},{&quot;t&quot;:1797961863141,&quot;m&quot;:&quot;Stream failed on 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (Decoder failed: c2.android.hevc.decoder). Switched to another source.&quot;},{&quot;t&quot;:1797961863714,&quot;m&quot;:&quot;The video chip failed on Pretend [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (Decoder failed: c2.goldfish.hevc.decoder). Trying without it.&quot;},{&quot;t&quot;:1797961864138,&quot;m&quot;:&quot;Stream failed on Pretend [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (Decoder failed: c2.android.hevc.decoder). Switched to another source.&quot;},{&quot;t&quot;:1797961870560,&quot;m&quot;:&quot;The Film kept stopping to load on Pretend&quot;},{&quot;t&quot;:1797961882940,&quot;m&quot;:&quot;Sound and picture drifted 114 ms apart (about 0 ms an hour; sound decoded here, 44 kHz, c2.android.aac.decoder). Lined up again by Keep sound and picture together.&quot;}]</string>
+</map>
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="hevc|1080|true" value="2" />
+</map>
+--log (95)
+12-22 17:51:01.287 E/RecoverySnapshotStorage(  544): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 17:51:01.303 E/keystore2(  178): Caused by:
+12-22 17:51:01.305 W/RecoverableKeyStoreGms( 1580): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-22 17:51:01.356 D/SurfaceUtils( 4806): connecting to surface 0x7de36fb00330, reason connectToSurface
+12-22 17:51:01.356 D/SurfaceUtils( 4806): disconnecting from surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:51:01.356 D/SurfaceUtils( 4806): connecting to surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:51:01.390 D/Codec2Client( 4806): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:51:01.390 D/Codec2Client( 4806): setOutputSurface -- generation=4921345 consumer usage=0x900
+12-22 17:51:01.530 D/CCodecBufferChannel( 4806): [c2.goldfish.hevc.decoder#700] work failed to complete: 14
+12-22 17:51:01.530 E/MediaCodec( 4806): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 17:51:01.531 D/SurfaceUtils( 4806): disconnecting from surface 0x7de36fb00330, reason disconnectFromSurface
+12-22 17:51:01.628 E/MediaCodecVideoRenderer( 4806): Video codec error
+12-22 17:51:01.628 E/MediaCodecVideoRenderer( 4806):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:51:01.634 E/ExoPlayerImplInternal( 4806):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 17:51:01.634 E/ExoPlayerImplInternal( 4806):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.goldfish.hevc.decoder
+12-22 17:51:01.634 E/ExoPlayerImplInternal( 4806):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 17:51:01.634 E/ExoPlayerImplInternal( 4806):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:51:02.859 D/SurfaceUtils( 4806): connecting to surface 0x7de36fb00330, reason connectToSurface
+12-22 17:51:02.859 D/SurfaceUtils( 4806): disconnecting from surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:51:02.859 D/SurfaceUtils( 4806): connecting to surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:51:02.937 D/Codec2Client( 4806): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:51:02.937 D/Codec2Client( 4806): setOutputSurface -- generation=4921346 consumer usage=0x900 sync
+12-22 17:51:03.114 D/CCodecBufferChannel( 4806): [c2.android.hevc.decoder#61] work failed to complete: 14
+12-22 17:51:03.114 E/MediaCodec( 4806): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 17:51:03.114 D/SurfaceUtils( 4806): disconnecting from surface 0x7de36fb00330, reason disconnectFromSurface
+12-22 17:51:03.128 E/MediaCodecVideoRenderer( 4806): Video codec error
+12-22 17:51:03.128 E/MediaCodecVideoRenderer( 4806):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:51:03.130 E/ExoPlayerImplInternal( 4806):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 17:51:03.130 E/ExoPlayerImplInternal( 4806):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.android.hevc.decoder
+12-22 17:51:03.130 E/ExoPlayerImplInternal( 4806):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 17:51:03.130 E/ExoPlayerImplInternal( 4806):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:51:03.238 W/PeoplePU( 1580): Caused by: android.os.RemoteException: Remote stack trace:
+12-22 17:51:03.670 D/SurfaceUtils( 4806): connecting to surface 0x7de36fb0cf90, reason connectToSurface
+12-22 17:51:03.670 D/SurfaceUtils( 4806): disconnecting from surface 0x7de36fb0cf90, reason connectToSurface(reconnect)
+12-22 17:51:03.670 D/SurfaceUtils( 4806): connecting to surface 0x7de36fb0cf90, reason connectToSurface(reconnect)
+12-22 17:51:03.679 D/Codec2Client( 4806): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:51:03.679 D/Codec2Client( 4806): setOutputSurface -- generation=4921347 consumer usage=0x900
+12-22 17:51:03.695 D/CCodecBufferChannel( 4806): [c2.goldfish.hevc.decoder#956] work failed to complete: 14
+12-22 17:51:03.695 E/MediaCodec( 4806): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 17:51:03.695 D/SurfaceUtils( 4806): disconnecting from surface 0x7de36fb0cf90, reason disconnectFromSurface
+12-22 17:51:03.697 E/MediaCodecVideoRenderer( 4806): Video codec error
+12-22 17:51:03.697 E/MediaCodecVideoRenderer( 4806):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:51:03.700 E/ExoPlayerImplInternal( 4806):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 17:51:03.700 E/ExoPlayerImplInternal( 4806):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.goldfish.hevc.decoder
+12-22 17:51:03.700 E/ExoPlayerImplInternal( 4806):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+
+######## plain avc.mkv at 17:52:05
+state [('3', '20421'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797961934838,&quot;m&quot;:&quot;Sound and picture drifted 273 ms apart (about 0 ms an hour; sound decoded here, 44 kHz, c2.android.aac.decoder). Lined up again by Keep sound and picture together.&quot;}]</string>
+</map>
+--log (6)
+12-22 17:52:07.029 D/SurfaceUtils( 5905): connecting to surface 0x7de36fb00330, reason connectToSurface
+12-22 17:52:07.030 D/SurfaceUtils( 5905): disconnecting from surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:52:07.030 D/SurfaceUtils( 5905): connecting to surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:52:07.039 D/Codec2Client( 5905): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:52:07.039 D/Codec2Client( 5905): setOutputSurface -- generation=6046721 consumer usage=0x900
+12-22 17:52:22.803 W/PeoplePU( 1580): Caused by: android.os.RemoteException: Remote stack trace:
+
+######## plain hevc8.mkv at 17:52:34
+state [('3', '17271'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797961960875,&quot;m&quot;:&quot;Sound and picture drifted 101 ms apart (about 0 ms an hour; sound decoded here, 44 kHz, c2.android.aac.decoder). Lined up again by Keep sound and picture together.&quot;}]</string>
+</map>
+--log (11)
+12-22 17:52:35.915 D/SurfaceUtils( 6483): connecting to surface 0x7de36fb00330, reason connectToSurface
+12-22 17:52:35.915 D/SurfaceUtils( 6483): disconnecting from surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:52:35.915 D/SurfaceUtils( 6483): connecting to surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:52:35.971 D/Codec2Client( 6483): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:52:35.972 D/Codec2Client( 6483): setOutputSurface -- generation=6638593 consumer usage=0x900
+12-22 17:52:40.816 E/RecoverySnapshotStorage(  544): Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-22 17:52:40.824 E/keystore2(  178): Caused by:
+12-22 17:52:40.825 W/RecoverableKeyStoreGms( 6145): Caused by: android.os.ServiceSpecificException: Failed to import secret key. (code 22)
+12-22 17:52:41.511 E/A       ( 1929): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-22 17:52:41.511 E/A       ( 1929): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-22 17:52:45.047 W/PeoplePU( 6145): Caused by: android.os.RemoteException: Remote stack trace:
+
+######## plain hevc10.mkv at 17:53:03
+state [('7', '0'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797961985322,&quot;m&quot;:&quot;The video chip failed on 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (Decoder failed: c2.goldfish.hevc.decoder). Trying without it.&quot;},{&quot;t&quot;:1797961986355,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (Decoder failed: c2.android.hevc.decoder)&quot;}]</string>
+</map>
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="hevc|1080|true" value="1" />
+</map>
+--log (37)
+12-22 17:53:04.621 D/SurfaceUtils( 6824): connecting to surface 0x7de36fb04750, reason connectToSurface
+12-22 17:53:04.621 D/SurfaceUtils( 6824): disconnecting from surface 0x7de36fb04750, reason connectToSurface(reconnect)
+12-22 17:53:04.621 D/SurfaceUtils( 6824): connecting to surface 0x7de36fb04750, reason connectToSurface(reconnect)
+12-22 17:53:04.627 D/Codec2Client( 6824): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:53:04.627 D/Codec2Client( 6824): setOutputSurface -- generation=6987777 consumer usage=0x900
+12-22 17:53:04.712 D/CCodecBufferChannel( 6824): [c2.goldfish.hevc.decoder#756] work failed to complete: 14
+12-22 17:53:04.712 E/MediaCodec( 6824): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 17:53:04.712 D/SurfaceUtils( 6824): disconnecting from surface 0x7de36fb04750, reason disconnectFromSurface
+12-22 17:53:04.767 E/MediaCodecVideoRenderer( 6824): Video codec error
+12-22 17:53:04.767 E/MediaCodecVideoRenderer( 6824):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:53:04.773 E/ExoPlayerImplInternal( 6824):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 17:53:04.773 E/ExoPlayerImplInternal( 6824):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.goldfish.hevc.decoder
+12-22 17:53:04.773 E/ExoPlayerImplInternal( 6824):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 17:53:04.773 E/ExoPlayerImplInternal( 6824):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:53:05.320 V/AudioMediaPlayerWrapper( 1100): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=171469, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 17:53:05.321 D/MediaPlayerList( 1100): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=171469, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 17:53:05.360 V/AudioMediaPlayerWrapper( 1100): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=171469, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 17:53:06.260 D/SurfaceUtils( 6824): connecting to surface 0x7de36fb02540, reason connectToSurface
+12-22 17:53:06.260 D/SurfaceUtils( 6824): disconnecting from surface 0x7de36fb02540, reason connectToSurface(reconnect)
+12-22 17:53:06.260 D/SurfaceUtils( 6824): connecting to surface 0x7de36fb02540, reason connectToSurface(reconnect)
+12-22 17:53:06.265 D/Codec2Client( 6824): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:53:06.265 D/Codec2Client( 6824): setOutputSurface -- generation=6987778 consumer usage=0x900 sync
+12-22 17:53:06.333 D/CCodecBufferChannel( 6824): [c2.android.hevc.decoder#883] work failed to complete: 14
+12-22 17:53:06.333 E/MediaCodec( 6824): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 17:53:06.333 D/SurfaceUtils( 6824): disconnecting from surface 0x7de36fb02540, reason disconnectFromSurface
+12-22 17:53:06.339 E/MediaCodecVideoRenderer( 6824): Video codec error
+12-22 17:53:06.339 E/MediaCodecVideoRenderer( 6824):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:53:06.343 E/ExoPlayerImplInternal( 6824):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 17:53:06.343 E/ExoPlayerImplInternal( 6824):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.android.hevc.decoder
+12-22 17:53:06.343 E/ExoPlayerImplInternal( 6824):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 17:53:06.343 E/ExoPlayerImplInternal( 6824):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:53:06.356 V/AudioMediaPlayerWrapper( 1100): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=172503, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 17:53:06.357 D/MediaPlayerList( 1100): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=172503, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 17:53:06.362 V/AudioMediaPlayerWrapper( 1100): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=172503, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 17:53:06.363 D/MediaPlayerList( 1100): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=172503, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 17:53:06.370 V/AudioMediaPlayerWrapper( 1100): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=172517, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 17:53:06.370 V/AudioMediaPlayerWrapper( 1100): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=172517, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+
+######## turning avc.mkv at 17:53:31
+state [('3', '21105'), ('0', '0')]
+--problems
+
+--log (5)
+12-22 17:53:32.759 D/SurfaceUtils( 7047): connecting to surface 0x7de36fb00330, reason connectToSurface
+12-22 17:53:32.759 D/SurfaceUtils( 7047): disconnecting from surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:53:32.759 D/SurfaceUtils( 7047): connecting to surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:53:32.765 D/Codec2Client( 7047): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:53:32.765 D/Codec2Client( 7047): setOutputSurface -- generation=7216129 consumer usage=0x900
+
+######## home_at_start avc.mkv at 17:53:59
+state [('2', '0'), ('0', '0')]
+--problems
+
+--log (11)
+12-22 17:54:01.508 D/SurfaceUtils( 7343): connecting to surface 0x7de36faef2b0, reason connectToSurface
+12-22 17:54:01.508 D/SurfaceUtils( 7343): disconnecting from surface 0x7de36faef2b0, reason connectToSurface(reconnect)
+12-22 17:54:01.508 D/SurfaceUtils( 7343): connecting to surface 0x7de36faef2b0, reason connectToSurface(reconnect)
+12-22 17:54:01.624 D/Codec2Client( 7343): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:54:01.624 D/Codec2Client( 7343): setOutputSurface -- generation=7519233 consumer usage=0x900
+12-22 17:54:01.917 D/SurfaceUtils( 7343): connecting to surface 0x7de36fb08b70, reason connectToSurface
+12-22 17:54:01.917 D/SurfaceUtils( 7343): disconnecting from surface 0x7de36fb08b70, reason connectToSurface(reconnect)
+12-22 17:54:01.917 D/SurfaceUtils( 7343): connecting to surface 0x7de36fb08b70, reason connectToSurface(reconnect)
+12-22 17:54:01.917 D/Codec2Client( 7343): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:54:01.917 D/Codec2Client( 7343): setOutputSurface -- generation=7519234 consumer usage=0x900
+12-22 17:54:01.919 D/SurfaceUtils( 7343): disconnecting from surface 0x7de36faef2b0, reason disconnectFromSurface
+
+######## home_and_back avc.mkv at 17:54:38
+state [('2', '10809'), ('0', '0')]
+--problems
+
+--log (57)
+12-22 17:54:39.304 D/SurfaceUtils( 7503): connecting to surface 0x7de36faef2b0, reason connectToSurface
+12-22 17:54:39.304 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36faef2b0, reason connectToSurface(reconnect)
+12-22 17:54:39.304 D/SurfaceUtils( 7503): connecting to surface 0x7de36faef2b0, reason connectToSurface(reconnect)
+12-22 17:54:39.340 D/Codec2Client( 7503): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:54:39.340 D/Codec2Client( 7503): setOutputSurface -- generation=7683073 consumer usage=0x900
+12-22 17:54:51.117 E/A       ( 1929): Caused by: com.google.android.apps.gsa.shared.speech.a.o: errorCode: 65586, engine: 2
+12-22 17:54:51.117 E/A       ( 1929): Caused by: com.google.android.apps.gsa.shared.speech.a.k: errorCode: 401, engine: 2
+12-22 17:54:51.508 D/SurfaceUtils( 7503): connecting to surface 0x7de36fb06960, reason connectToSurface
+12-22 17:54:51.508 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fb06960, reason connectToSurface(reconnect)
+12-22 17:54:51.508 D/SurfaceUtils( 7503): connecting to surface 0x7de36fb06960, reason connectToSurface(reconnect)
+12-22 17:54:51.511 D/Codec2Client( 7503): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:54:51.514 D/Codec2Client( 7503): setOutputSurface -- generation=7683074 consumer usage=0x900
+12-22 17:54:51.558 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36faef2b0, reason disconnectFromSurface
+12-22 17:54:53.287 W/GLSUser ( 6097): Caused by: avvw: Parse Proto Exception.
+12-22 17:54:53.287 W/GLSUser ( 6097): Caused by: dzfz: Protocol message contained an invalid tag (zero).
+12-22 17:54:57.728 D/SurfaceUtils( 7503): connecting to surface 0x7de36fb0ad80, reason connectToSurface
+12-22 17:54:57.730 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fb0ad80, reason connectToSurface(reconnect)
+12-22 17:54:57.730 D/SurfaceUtils( 7503): connecting to surface 0x7de36fb0ad80, reason connectToSurface(reconnect)
+12-22 17:54:57.732 D/Codec2Client( 7503): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:54:57.732 D/Codec2Client( 7503): setOutputSurface -- generation=7683075 consumer usage=0x900
+12-22 17:54:57.735 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fb06960, reason disconnectFromSurface
+12-22 17:55:04.037 D/SurfaceUtils( 7503): connecting to surface 0x7de36fb06960, reason connectToSurface
+12-22 17:55:04.037 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fb06960, reason connectToSurface(reconnect)
+12-22 17:55:04.037 D/SurfaceUtils( 7503): connecting to surface 0x7de36fb06960, reason connectToSurface(reconnect)
+12-22 17:55:04.037 D/Codec2Client( 7503): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:55:04.037 D/Codec2Client( 7503): setOutputSurface -- generation=7683076 consumer usage=0x900
+12-22 17:55:04.116 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fb0ad80, reason disconnectFromSurface
+12-22 17:55:11.280 D/SurfaceUtils( 7503): connecting to surface 0x7de36fae6a70, reason connectToSurface
+12-22 17:55:11.280 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fae6a70, reason connectToSurface(reconnect)
+12-22 17:55:11.280 D/SurfaceUtils( 7503): connecting to surface 0x7de36fae6a70, reason connectToSurface(reconnect)
+12-22 17:55:11.281 D/Codec2Client( 7503): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:55:11.281 D/Codec2Client( 7503): setOutputSurface -- generation=7683077 consumer usage=0x900
+12-22 17:55:11.281 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fb06960, reason disconnectFromSurface
+12-22 17:55:17.381 D/SurfaceUtils( 7503): connecting to surface 0x7de36fb06960, reason connectToSurface
+12-22 17:55:17.381 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fb06960, reason connectToSurface(reconnect)
+12-22 17:55:17.381 D/SurfaceUtils( 7503): connecting to surface 0x7de36fb06960, reason connectToSurface(reconnect)
+12-22 17:55:17.381 D/Codec2Client( 7503): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:55:17.381 D/Codec2Client( 7503): setOutputSurface -- generation=7683078 consumer usage=0x900
+12-22 17:55:17.474 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fae6a70, reason disconnectFromSurface
+12-22 17:55:24.789 D/SurfaceUtils( 7503): connecting to surface 0x7de36fae6a70, reason connectToSurface
+12-22 17:55:24.789 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fae6a70, reason connectToSurface(reconnect)
+12-22 17:55:24.789 D/SurfaceUtils( 7503): connecting to surface 0x7de36fae6a70, reason connectToSurface(reconnect)
+12-22 17:55:24.794 D/Codec2Client( 7503): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:55:24.794 D/Codec2Client( 7503): setOutputSurface -- generation=7683079 consumer usage=0x900
+12-22 17:55:24.808 D/SurfaceUtils( 7503): disconnecting from surface 0x7de36fb06960, reason disconnectFromSurface
+
+######## lock_at_start avc.mkv at 17:55:47
+state [('2', '0'), ('0', '0')]
+--problems
+
+--log (17)
+12-22 17:55:48.961 D/SurfaceUtils( 7803): connecting to surface 0x7de36fb04750, reason connectToSurface
+12-22 17:55:48.961 D/SurfaceUtils( 7803): disconnecting from surface 0x7de36fb04750, reason connectToSurface(reconnect)
+12-22 17:55:48.961 D/SurfaceUtils( 7803): connecting to surface 0x7de36fb04750, reason connectToSurface(reconnect)
+12-22 17:55:48.992 D/Codec2Client( 7803): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:55:48.992 D/Codec2Client( 7803): setOutputSurface -- generation=7990273 consumer usage=0x900
+12-22 17:55:49.039 D/SurfaceUtils( 7803): connecting to surface 0x7de36fb02540, reason connectToSurface
+12-22 17:55:49.040 D/SurfaceUtils( 7803): disconnecting from surface 0x7de36fb02540, reason connectToSurface(reconnect)
+12-22 17:55:49.040 D/SurfaceUtils( 7803): connecting to surface 0x7de36fb02540, reason connectToSurface(reconnect)
+12-22 17:55:49.040 D/Codec2Client( 7803): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:55:49.040 D/Codec2Client( 7803): setOutputSurface -- generation=7990274 consumer usage=0x900
+12-22 17:55:49.041 D/SurfaceUtils( 7803): disconnecting from surface 0x7de36fb04750, reason disconnectFromSurface
+12-22 17:56:23.729 D/SurfaceUtils( 7803): connecting to surface 0x7de36fb06960, reason connectToSurface
+12-22 17:56:23.730 D/SurfaceUtils( 7803): disconnecting from surface 0x7de36fb06960, reason connectToSurface(reconnect)
+12-22 17:56:23.730 D/SurfaceUtils( 7803): connecting to surface 0x7de36fb06960, reason connectToSurface(reconnect)
+12-22 17:56:23.731 D/Codec2Client( 7803): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:56:23.731 D/Codec2Client( 7803): setOutputSurface -- generation=7990275 consumer usage=0x900
+12-22 17:56:23.731 D/SurfaceUtils( 7803): disconnecting from surface 0x7de36fb02540, reason disconnectFromSurface
+
+######## over_another avc.mkv at 17:56:29
+state [('7', '0'), ('2', '22632'), ('0', '0')]
+--problems
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="list">[{&quot;t&quot;:1797962215487,&quot;m&quot;:&quot;The video chip failed on 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (Decoder failed: c2.goldfish.hevc.decoder). Trying without it.&quot;},{&quot;t&quot;:1797962215932,&quot;m&quot;:&quot;Couldn't play this from 10.0.2.2 [HEVC 1080p 10-bit]: ERROR_CODE_DECODING_FAILED (Decoder failed: c2.android.hevc.decoder)&quot;}]</string>
+</map>
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="hevc|1080|true" value="1" />
+</map>
+--log (58)
+12-22 17:56:30.421 D/SurfaceUtils( 8006): connecting to surface 0x7de36fb00330, reason connectToSurface
+12-22 17:56:30.421 D/SurfaceUtils( 8006): disconnecting from surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:56:30.421 D/SurfaceUtils( 8006): connecting to surface 0x7de36fb00330, reason connectToSurface(reconnect)
+12-22 17:56:30.426 D/Codec2Client( 8006): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:56:30.426 D/Codec2Client( 8006): setOutputSurface -- generation=8198145 consumer usage=0x900
+12-22 17:56:51.248 I/lowmemorykiller(  154): lmkd data connection established
+12-22 17:56:51.436 I/lowmemorykiller(  154): Using psi monitors for memory pressure detection
+12-22 17:56:51.436 I/lowmemorykiller(  154): Properties reinitilized
+12-22 17:56:51.437 I/lowmemorykiller( 8099): lmkd updated properties successfully
+12-22 17:56:51.467 I/lowmemorykiller(  154): lmkd data connection dropped
+12-22 17:56:51.467 I/lowmemorykiller(  154): closing lmkd data connection
+12-22 17:56:54.813 D/SurfaceUtils( 8006): connecting to surface 0x7de36fb02540, reason connectToSurface
+12-22 17:56:54.813 D/SurfaceUtils( 8006): disconnecting from surface 0x7de36fb02540, reason connectToSurface(reconnect)
+12-22 17:56:54.813 D/SurfaceUtils( 8006): connecting to surface 0x7de36fb02540, reason connectToSurface(reconnect)
+12-22 17:56:54.833 D/Codec2Client( 8006): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:56:54.833 D/Codec2Client( 8006): setOutputSurface -- generation=8198146 consumer usage=0x900
+12-22 17:56:54.951 D/CCodecBufferChannel( 8006): [c2.goldfish.hevc.decoder#191] work failed to complete: 14
+12-22 17:56:54.965 E/MediaCodec( 8006): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 17:56:54.965 D/SurfaceUtils( 8006): disconnecting from surface 0x7de36fb02540, reason disconnectFromSurface
+12-22 17:56:55.195 E/MediaCodecVideoRenderer( 8006): Video codec error
+12-22 17:56:55.195 E/MediaCodecVideoRenderer( 8006):   android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:56:55.225 E/ExoPlayerImplInternal( 8006):   androidx.media3.exoplayer.ExoPlaybackException: MediaCodecVideoRenderer error, index=0, format=Format(1, null, video/x-matroska, video/hevc, hvc1.2.4.L120.90, -1, und, [1920, 1080, -1.0, null], [-1, -1]), fo
+12-22 17:56:55.225 E/ExoPlayerImplInternal( 8006):   Caused by: androidx.media3.exoplayer.video.MediaCodecVideoDecoderException: Decoder failed: c2.goldfish.hevc.decoder
+12-22 17:56:55.225 E/ExoPlayerImplInternal( 8006):       at androidx.media3.exoplayer.video.MediaCodecVideoRenderer.createDecoderException(SourceFile:5)
+12-22 17:56:55.225 E/ExoPlayerImplInternal( 8006):   Caused by: android.media.MediaCodec$CodecException: Error 0xe
+12-22 17:56:55.337 D/SurfaceUtils( 8006): connecting to surface 0x7de36fb02540, reason connectToSurface
+12-22 17:56:55.337 D/SurfaceUtils( 8006): disconnecting from surface 0x7de36fb02540, reason connectToSurface(reconnect)
+12-22 17:56:55.337 D/SurfaceUtils( 8006): connecting to surface 0x7de36fb02540, reason connectToSurface(reconnect)
+12-22 17:56:55.338 D/Codec2Client( 8006): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:56:55.338 D/Codec2Client( 8006): setOutputSurface -- generation=8198147 consumer usage=0x900
+12-22 17:56:55.344 D/SurfaceUtils( 8006): disconnecting from surface 0x7de36fb00330, reason disconnectFromSurface
+12-22 17:56:55.487 V/AudioMediaPlayerWrapper( 1100): onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=401636, actions=7339997, custom actions=[], active item id=0, error=MediaCode
+12-22 17:56:55.489 D/MediaPlayerList( 1100): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=401636, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 17:56:55.497 D/MediaPlayerList( 1100): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=401636, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 17:56:55.499 D/MediaPlayerList( 1100): sendMediaUpdate state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=401636, actions=7339997, custom actions=[], active item id=0, error=MediaCodecVideoRenderer error, index=0, fo
+12-22 17:56:55.822 D/SurfaceUtils( 8006): connecting to surface 0x7de36fb0cf90, reason connectToSurface
+12-22 17:56:55.823 D/SurfaceUtils( 8006): disconnecting from surface 0x7de36fb0cf90, reason connectToSurface(reconnect)
+12-22 17:56:55.823 D/SurfaceUtils( 8006): connecting to surface 0x7de36fb0cf90, reason connectToSurface(reconnect)
+12-22 17:56:55.828 D/Codec2Client( 8006): setOutputSurface -- failed to set consumer usage (6/BAD_INDEX)
+12-22 17:56:55.828 D/Codec2Client( 8006): setOutputSurface -- generation=8198148 consumer usage=0x900 sync
+12-22 17:56:55.900 D/CCodecBufferChannel( 8006): [c2.android.hevc.decoder#425] work failed to complete: 14
+12-22 17:56:55.901 E/MediaCodec( 8006): Codec reported err 0xe/14 (Unknown error -14), actionCode 0, while in state 6/STARTED
+12-22 17:56:55.901 D/SurfaceUtils( 8006): disconnecting from surface 0x7de36fb0cf90, reason disconnectFromSurface
+12-22 17:56:55.911 E/MediaCodecVideoRenderer( 8006): Video codec error
+12-22 17:56:55.911 E/MediaCodecVideoRenderer( 8006):   android.media.MediaCodec$CodecException: Error 0xe
