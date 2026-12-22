@@ -17,7 +17,7 @@
 - **Watch with no internet** (phones and tablets): choose a folder of your own films and shows, and they get a home screen row with artwork, skip times and your place in them, all saved for offline use.
 - **Picks sources your device can play**: it checks what the video chip can manage, and moves to another source by itself when one fails.
 - **One login for all your devices**: your skip fixes and settings follow your Stremio account. Turn on the *locked copy* and your keys, home server, profiles and PINs come back too, encrypted with a passphrase only you know.
-- **Make it yours**: a theme colour wheel, home rows you can hide and reorder, a home screen that remembers your place in every row, and a player you can set up your way: what the remote's held buttons do, the seek jump, the control bar, clock and time left, the Skip button, subtitle fonts and colours, skipping per show, playback speed and the next-episode countdown.
+- **Make it yours**: any theme colour you like (turn a wheel with the remote, or tap and drag on a phone or tablet), black or colourful backgrounds, home rows you can hide and reorder, a home screen that remembers your place in every row, and a player you can set up your way: what the remote's held buttons do, the seek jump, the control bar, clock and time left, the Skip button, subtitle fonts and colours, skipping per show, playback speed and the next-episode countdown.
 
 Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
 
