@@ -214,7 +214,7 @@ index 01a04d1..8c73af0 100644
              if (a.failed.isNotEmpty() && !Net.online(store.app)) break
              change(v.uri) { it.copy(
 diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
-index f9d8d34..7dce45d 100644
+index f9d8d34..262a3d2 100644
 --- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
 +++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
 @@ -155,6 +155,16 @@ open class PlayerActivity : Activity() {
@@ -234,7 +234,7 @@ index f9d8d34..7dce45d 100644
      /** How long the video chip has been playing this source, in ticks: a minute shows it can manage it. */
      private var chipTicks = 0
      /** On while a file the video chip failed on is being played with Android's own decoder instead. */
-@@ -1003,18 +1013,22 @@ open class PlayerActivity : Activity() {
+@@ -1003,18 +1013,24 @@ open class PlayerActivity : Activity() {
              retriesForThisSource++
              toast("Connection problem, retrying… ($retriesForThisSource)")
              handler.postDelayed({
@@ -247,10 +247,12 @@ index f9d8d34..7dce45d 100644
          val what = kind?.let { " [$it]" } ?: ""
 -        if (kind != null && !softwareVideo) {
 -            DeviceVideo.noteFailed(kind, rawUri.toString())
-+        val why = if (kind != null) " (${DeviceVideo.detail(this, error)})" else cause
++        // The decoder had already stopped when the player next used it, so what it was playing isn't said: starting afresh tells
++        val stopped = error.errorCode == PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK
++        val why = if (kind != null || stopped) " (${DeviceVideo.detail(this, error)})" else cause
 +        // A kind this device has no decoder for goes straight to another source
 +        val hopeless = kind != null && DeviceVideo.cannotPlay(kind)
-+        if (kind != null && !hopeless && recoverPicture(error, "$where$what", why)) return
++        if ((stopped || (kind != null && !hopeless)) && recoverPicture(error, "$where$what", why)) return
 +        if (kind != null && !hopeless && !softwareVideo) {
 +            suspects += kind to rawUri.toString()
              // Up to 1080p, Android can usually decode the picture itself, without the video chip: same file, same place
@@ -261,17 +263,16 @@ index f9d8d34..7dce45d 100644
                  toast("The video chip couldn't play this. Trying another way…", 4000)
                  p.seekTo(lastGoodPosition)
                  p.prepare()
-@@ -1022,14 +1036,18 @@ open class PlayerActivity : Activity() {
+@@ -1022,14 +1038,17 @@ open class PlayerActivity : Activity() {
              }
          }
          store.count(Health.STREAM_FAILED)
 -        // Another source can fail the same way, so a picture this device can't decode gets a few goes
 -        val again = if (kind != null) decodeSwitches++ < 4 else !switchingSource
-+        // Android's own decoder failed too, on an ordinary size: it isn't the kind of video that's the trouble
++        // Android's own decoder failed too, on an ordinary size
 +        val bothFailed = kind != null && softwareVideo && !hopeless
-+        if (bothFailed) suspects.removeAll { it.second == rawUri.toString() }
-+        // Another source can fail the same way, so a picture this device can't decode gets two more goes, or one when nothing decodes
-+        val again = if (kind != null) decodeSwitches++ < (if (bothFailed) 1 else 2) else !switchingSource
++        // Another source can fail the same way, so a picture this device can't decode gets two more goes
++        val again = if (kind != null) decodeSwitches++ < 2 else !switchingSource
          if (canFindSources() && again) {
 -            ProblemLog.add("Stream failed on $where$what: ${error.errorCodeName}$cause. Switched to another source.")
 +            ProblemLog.add("Stream failed on $where$what: ${error.errorCodeName}$why. Switched to another source.")
@@ -284,7 +285,7 @@ index f9d8d34..7dce45d 100644
              toast(if (own != null) (if (network) "Couldn't open this file. Has it been moved, or its SD card taken out?" else "This device couldn't play this file: ${StreamFault.words(error)}.")
                  else "Couldn't play this: ${StreamFault.words(error)}. Press Back to return to Stremio.", 10000)
          }
-@@ -1044,10 +1062,68 @@ open class PlayerActivity : Activity() {
+@@ -1044,20 +1063,81 @@ open class PlayerActivity : Activity() {
          return Stremio.findStreams(auth, imdb, season, episode, ref)
      }
  
@@ -353,7 +354,20 @@ index f9d8d34..7dce45d 100644
      }
  
      /** With [playableOnly], leaves out the kinds of video this device is known to fail on. */
-@@ -1087,7 +1163,7 @@ open class PlayerActivity : Activity() {
+     internal fun switchToNextBestSource(playableOnly: Boolean = false) {
+         val ep = info ?: return
++        // Try a different kind next. A TV gets one more of the same first: 4K is worth having there, and one file can be damaged
++        val avoid = if (softwareVideo || Touch.on(this)) suspects.map { it.first } else emptyList()
+         switchingSource = true
+         Thread {
+             var why: String? = null
+             val option = try { fetchStreams(ep.season, ep.episode)
+                 .filter { it.url !in triedUrls }
++                .sortedBy { DeviceVideo.risk(it.text.ifEmpty { it.label }, avoid) }
+                 .also { left -> if (playableOnly && left.isNotEmpty() && left.all { it.deviceLabel != null }) why = "The other sources are kinds of video this device can't play." }
+                 .firstOrNull { !playableOnly || it.deviceLabel == null } } catch (e: Exception) {
+                 why = Trouble.line(Trouble.of(e))
+@@ -1087,7 +1167,7 @@ open class PlayerActivity : Activity() {
          lastSeekAt = System.currentTimeMillis()
          p.setMediaItem(MediaItem.fromUri(uri), positionMs)
          p.prepare()
@@ -362,7 +376,7 @@ index f9d8d34..7dce45d 100644
          toast("Playing from ${option.addon}: ${option.label.take(60)}", 4000)
      }
  
-@@ -1183,7 +1259,7 @@ open class PlayerActivity : Activity() {
+@@ -1183,7 +1263,7 @@ open class PlayerActivity : Activity() {
              }
              if (id != null) loadDetails(id, ep) { post(it) }
              val sources = (if (id != null) SkipSources.sources(id, ep.season, ep.episode, dur) else emptyList()) +
@@ -371,19 +385,20 @@ index f9d8d34..7dce45d 100644
              val answer = SkipSources.fetch(sources) { a -> post { useOnline(a) } }
              val failed = (if (searchFailed != null) listOf("Stremio's catalogue") else emptyList()) + answer.failed
              if (failed.isNotEmpty() && retry == 0)
-@@ -1306,6 +1382,11 @@ open class PlayerActivity : Activity() {
+@@ -1306,6 +1386,12 @@ open class PlayerActivity : Activity() {
          if (dur <= 0) return
          val pos = p.currentPosition
          if (p.playbackState == Player.STATE_READY) lastGoodPosition = pos
-+        // Ten seconds of anything playing shows the decoders work, so what failed before it was down to the video
++        // Ten seconds of another kind playing shows the decoders work, so what failed before it was down to the video
 +        if (p.isPlaying && ++sourceTicks == 25 && suspects.isNotEmpty()) {
-+            suspects.forEach { (k, url) -> DeviceVideo.noteFailed(k, url) }
++            val now = DeviceVideo.kind(p.videoFormat)
++            suspects.filter { it.first != now }.forEach { (k, url) -> DeviceVideo.noteFailed(k, url) }
 +            suspects.clear()
 +        }
          if (!softwareVideo && p.isPlaying && ++chipTicks == 150) DeviceVideo.kind(p.videoFormat)?.let { DeviceVideo.notePlayed(it) }
          // Remember you've watched this episode once you're past halfway (used for smart recap skipping)
          if (!stremioTicked && pos > dur * 9 / 10) tickWatchedInStremio()
-@@ -2707,6 +2788,8 @@ open class PlayerActivity : Activity() {
+@@ -2707,6 +2793,8 @@ open class PlayerActivity : Activity() {
  
      override fun onStart() {
          super.onStart()
@@ -392,7 +407,7 @@ index f9d8d34..7dce45d 100644
          RemoteServer.handler = remoteHandler
          RemoteServer.start()
          Together.listener = togetherListener
-@@ -2717,6 +2800,7 @@ open class PlayerActivity : Activity() {
+@@ -2717,6 +2805,7 @@ open class PlayerActivity : Activity() {
  
      override fun onStop() {
          super.onStop()

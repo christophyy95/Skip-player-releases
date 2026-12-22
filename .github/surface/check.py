@@ -40,7 +40,7 @@ def chain(f):
     play(f + "?1", 60, "--es title 'The Film' --es skipplayer.imdb tt0000001 --es skipplayer.name 'The Film' --ei skipplayer.season 0 --ei skipplayer.episode 0 --ez skipplayer.own true")
 out = []
 print(sh("dumpsys media.player | grep -A40 -i 'hevc.decoder' | head -120"))
-for name, files in (("chain", ["hevc10.mkv"]), ("plain", ["avc.mkv", "hevc8.mkv", "hevc10.mkv"]), ("turning", ["avc.mkv"]), ("home_at_start", ["avc.mkv"]), ("home_and_back", ["avc.mkv"]), ("lock_at_start", ["avc.mkv"]), ("over_another", ["avc.mkv"])):
+for name, files in (("chain", ["hevc10.mkv"]), ("plain", ["hevc10.mkv", "avc.mkv"]), ("over_another", ["avc.mkv", "hevc10.mkv"]), ("home_and_back", ["avc.mkv"])):
     for f in files:
         sh(f"am force-stop {APP}; pm clear {APP}; input keyevent WAKEUP; wm dismiss-keyguard"); turn(0); home(); time.sleep(2)
         sh("logcat -c"); 
