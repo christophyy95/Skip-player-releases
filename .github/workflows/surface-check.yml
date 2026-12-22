@@ -1,0 +1,67 @@
+name: Look into decoder failures
+# A one-off investigation on this branch only. Publishes nothing.
+on:
+  push:
+    branches: [surface-check]
+permissions:
+  contents: write
+concurrency:
+  group: surface-check
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: "8.11.1"}
+      - name: Build the app and the videos
+        env: {SMOKE_TEST: "1"}
+        run: |
+          curl -fsSL -o /tmp/source.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/build-164/leapframe-source.zip"
+          cd /tmp && unzip -q source.zip && cd leapframe-source
+          for p in "$GITHUB_WORKSPACE"/.github/surface/*.patch; do [ -e "$p" ] && patch -p1 < "$p"; done
+          (gradle -q assembleJustplayerRelease > /tmp/build.log 2>&1 || { grep -E '^e: |FAILED|wrong' /tmp/build.log | sed 's/^/::error::/'; exit 1; }) &
+          B=$!
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg > /dev/null
+          mkdir -p /tmp/media && cd /tmp/media
+          I="-f lavfi -i testsrc2=size=1920x1080:rate=24 -f lavfi -i sine=frequency=440 -t 20"
+          ffmpeg -y -loglevel error $I -c:v libx264 -preset ultrafast -b:v 6M -pix_fmt yuv420p -g 48 -c:a aac a.mkv
+          ffmpeg -y -loglevel error $I -c:v libx265 -preset ultrafast -b:v 4M -x265-params log-level=none -pix_fmt yuv420p10le -g 48 -c:a aac h.mkv
+          ffmpeg -y -loglevel error -stream_loop 14 -i a.mkv -c copy avc.mkv
+          ffmpeg -y -loglevel error -stream_loop 14 -i h.mkv -c copy hevc10.mkv
+          wait $B
+          cp /tmp/leapframe-source/app/build/outputs/apk/justplayer/release/*.apk /tmp/app.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 9
+          cores: 4
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-boot-timeout: 400
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install -r /tmp/app.apk
+            (cd /tmp/media && nohup npx --yes http-server -p 8099 -s > /dev/null 2>&1 &) ; sleep 8 ; timeout 1800 python3 .github/surface/check.py /tmp/result.txt
+      - name: Save
+        if: always()
+        env: {TOKEN: "${{ github.token }}"}
+        run: |
+          mkdir -p /tmp/res && cd /tmp/res && cp /tmp/result.txt . || true
+          git init -q -b results-surface-${{ matrix.api }} && git add -A
+          git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Decoder look, Android API ${{ matrix.api }}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" results-surface-${{ matrix.api }}
