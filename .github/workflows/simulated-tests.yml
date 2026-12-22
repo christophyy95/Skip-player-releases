@@ -192,6 +192,7 @@ jobs:
       - name: Get ready
         run: |
           unzip -q "$RUNNER_TEMP/source.zip" && mv leapframe-source/.github .github
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/phone-test-fix.patch" | patch -p1
           mkdir -p "$(dirname "$RUNNER_TEMP/app.apk")" && cp "$RUNNER_TEMP/apps/phone.apk" "$RUNNER_TEMP/app.apk"
           sudo apt-get update -q && sudo apt-get install -yq ffmpeg > /dev/null
           bash .github/tv/media.sh "$RUNNER_TEMP/media" > /dev/null

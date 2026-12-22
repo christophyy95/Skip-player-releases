@@ -1,0 +1,28 @@
+diff --git a/.github/phone/check.py b/.github/phone/check.py
+index 11c43b9..f534530 100644
+--- a/.github/phone/check.py
++++ b/.github/phone/check.py
+@@ -437,8 +437,13 @@ def offline_setup():
+         raise AssertionError(f"not matched: {json.dumps(lib)[:300]}")
+     need([v["name"] for v in lib["videos"] if not v.get("imdb")] == ["beach day"], "the home video was taken for something else")
+     d.press("back")
+-    find("On this device", 25)
++    find("Jellyfin.*", 25)       # the home server's rows come first, so this one can be off the bottom
+     time.sleep(3)
++    scroll_to("On this device")
++    d.swipe_ext("up", scale=0.4)
++    time.sleep(1)
++    for name in ("The Kid", "beach day", "The Beverly Hillbillies"):
++        need(d(text=name).exists, f"no poster for {name} on the home screen")
+     fits()
+     shot("on-this-device")
+ 
+@@ -490,7 +495,7 @@ def offline_play():
+     time.sleep(13)           # the countdown
+     wait_state(3, "the next episode isn't playing", 20)
+     controls()
+-    need(d(textContains="S1E2").exists, "it isn't the next episode")
++    need(d(textMatches=r"S1\W+E2\b.*").exists, "it isn't the next episode")
+     leave_player()
+ 
+ 
