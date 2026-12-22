@@ -1,5 +1,5 @@
 # Privacy policy for Leapframe
-_Last updated: 21 December 2026_
+_Last updated: 22 December 2026_
 
 Leapframe is a free, open-source video player for Fire TV, made by christophyy95 and the Leapframe contributors. This policy explains what Leapframe keeps, what it sends and to whom.
 
@@ -12,6 +12,7 @@ Leapframe has no servers of its own, so nothing about you is sent to its develop
 - Sign-ins and keys: the sign-in key Stremio gives Leapframe (never your password), your home server's sign-in token, and your TMDB, IntroDB, Trakt, AniList, Jellyseerr / Overseerr and smart-home details, if you add them.
 - The parental PIN, kept only as a scrambled code (a hash), never as the PIN itself.
 - Recent problems: the last 40 things that went wrong, in plain words. It stays on the Fire TV unless you choose to share it.
+- "How it's doing": daily counts of skips, undone skips, videos with and without skip times, start times, failed streams and crashes, for the last 30 days that you watched something. They're never sent anywhere and aren't in the Stremio backup.
 Uninstalling Leapframe, or Fire TV Settings › Applications › Leapframe › Clear data, deletes all of it.
 
 ## Your Stremio backup
