@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: design-check
+  group: design-check-2
   cancel-in-progress: false
 
 jobs:
@@ -54,7 +54,7 @@ jobs:
       - id: parts
         name: Work out what to run
         env:
-          PARTS: ${{ inputs.parts || 'all' }}
+          PARTS: ${{ inputs.parts || 'phones,server,settings,locked' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, json, os, re

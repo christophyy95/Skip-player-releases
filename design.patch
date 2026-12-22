@@ -690,7 +690,7 @@ index 70b3dd0..796f7b1 100644
  
      fun limitName(age: Int) = limits.firstOrNull { it.first == age }?.second ?: "Up to $age"
 diff --git a/app/src/main/java/com/skipper/player/BrowseActivity.kt b/app/src/main/java/com/skipper/player/BrowseActivity.kt
-index 7826b3f..43c1d3e 100644
+index 7826b3f..eeb62f3 100644
 --- a/app/src/main/java/com/skipper/player/BrowseActivity.kt
 +++ b/app/src/main/java/com/skipper/player/BrowseActivity.kt
 @@ -20,8 +20,8 @@ class BrowseActivity : Activity() {
@@ -704,7 +704,7 @@ index 7826b3f..43c1d3e 100644
      private val rows = mutableListOf<RowData>()
      private lateinit var adapter: BrowseUi.RowsAdapter
      private val pool = Executors.newFixedThreadPool(4)
-@@ -48,6 +48,11 @@ class BrowseActivity : Activity() {
+@@ -48,9 +48,15 @@ class BrowseActivity : Activity() {
      override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
          if (event.action == android.view.KeyEvent.ACTION_DOWN) userMoved = true
          val code = event.keyCode
@@ -715,8 +715,13 @@ index 7826b3f..43c1d3e 100644
 +        }
          if ((code == android.view.KeyEvent.KEYCODE_DPAD_UP || code == android.view.KeyEvent.KEYCODE_DPAD_DOWN) &&
              event.action == android.view.KeyEvent.ACTION_DOWN &&
-             BrowseUi.moveBetweenRows(rowsView, rows, code == android.view.KeyEvent.KEYCODE_DPAD_UP)) return true
-@@ -62,46 +67,21 @@ class BrowseActivity : Activity() {
+-            BrowseUi.moveBetweenRows(rowsView, rows, code == android.view.KeyEvent.KEYCODE_DPAD_UP)) return true
++            // At the first and last rows ▲ ▼ stop, rather than landing somewhere in the side menu
++            (BrowseUi.moveBetweenRows(rowsView, rows, code == android.view.KeyEvent.KEYCODE_DPAD_UP) || (rowsView.hasFocus() && !Touch.on(this)))) return true
+         return super.dispatchKeyEvent(event)
+     }
+     private var update: UpdateInfo? = null
+@@ -62,46 +68,21 @@ class BrowseActivity : Activity() {
          ProblemLog.init(this)
          DeviceVideo.init(this)
          DiskCache.init(this)
@@ -772,7 +777,7 @@ index 7826b3f..43c1d3e 100644
  
          note = Ui.text(this, 16f, R.color.sp_text).apply {
              gravity = Gravity.CENTER
-@@ -112,15 +92,95 @@ class BrowseActivity : Activity() {
+@@ -112,15 +93,95 @@ class BrowseActivity : Activity() {
          root.addView(note, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
              bottomMargin = Ui.dp(this@BrowseActivity, 30)
          })
@@ -872,7 +877,7 @@ index 7826b3f..43c1d3e 100644
      }
  
      override fun onResume() {
-@@ -130,7 +190,7 @@ class BrowseActivity : Activity() {
+@@ -130,7 +191,7 @@ class BrowseActivity : Activity() {
  
      /** Loads the rows, or refreshes the ones that change if they're already here. */
      private fun load() {
@@ -881,7 +886,7 @@ index 7826b3f..43c1d3e 100644
          val auth = store.authKey
          val jf = Jellyfin.session(store)
          if (auth == null && jf == null) { showSignIn(); refreshDevice(); return }
-@@ -193,12 +253,6 @@ class BrowseActivity : Activity() {
+@@ -193,12 +254,6 @@ class BrowseActivity : Activity() {
              super.onActivityResult(requestCode, resultCode, data)
      }
  
@@ -894,7 +899,7 @@ index 7826b3f..43c1d3e 100644
      override fun onPause() {
          super.onPause()
          Thread { Backup.uploadIfChanged(store); Vault.syncIfDue(applicationContext) }.start()
-@@ -222,9 +276,8 @@ class BrowseActivity : Activity() {
+@@ -222,9 +277,8 @@ class BrowseActivity : Activity() {
      }
  
      private fun showSignIn() {
@@ -906,7 +911,7 @@ index 7826b3f..43c1d3e 100644
          rows.clear()
          adapter.notifyDataSetChanged()
          loadedFor = null
-@@ -232,6 +285,8 @@ class BrowseActivity : Activity() {
+@@ -232,6 +286,8 @@ class BrowseActivity : Activity() {
          defaults.clear()
          if (Touch.on(this)) defaults += "device"
          reorder()
@@ -915,7 +920,7 @@ index 7826b3f..43c1d3e 100644
          if (!store.welcomeSeen) rowsView.post { Welcome.show(this, store, { say(it) }, refresh = { onResume() }) }
      }
  
-@@ -293,7 +348,7 @@ class BrowseActivity : Activity() {
+@@ -293,7 +349,7 @@ class BrowseActivity : Activity() {
          rowsVersion = store.rowsVersion
          order.remove(key)
          removeRow(i)
@@ -924,7 +929,7 @@ index 7826b3f..43c1d3e 100644
      }
  
      private fun place(key: String, row: RowData) {
-@@ -309,6 +364,8 @@ class BrowseActivity : Activity() {
+@@ -309,6 +365,8 @@ class BrowseActivity : Activity() {
              if (order.indexOf(k) > rank) { at = i; break }
          }
          rows.add(at, row)
@@ -933,7 +938,7 @@ index 7826b3f..43c1d3e 100644
          rowKeys[row.title] = key
          adapter.notifyItemInserted(at)
          if (at == 0) showFirst()
-@@ -319,7 +376,7 @@ class BrowseActivity : Activity() {
+@@ -319,7 +377,7 @@ class BrowseActivity : Activity() {
  
      /** Nothing has the focus on a touch screen, so the top shows the first poster's title. */
      private fun showFirst() {
@@ -942,7 +947,7 @@ index 7826b3f..43c1d3e 100644
      }
  
      override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
-@@ -331,7 +388,7 @@ class BrowseActivity : Activity() {
+@@ -331,7 +389,7 @@ class BrowseActivity : Activity() {
  
      /** Same titles, badges and progress? Then there's nothing to redraw. */
      private fun same(a: List<Card>, b: List<Card>) =
@@ -951,7 +956,7 @@ index 7826b3f..43c1d3e 100644
              ((a[it].progress ?: 0f) * 100).toInt() == ((b[it].progress ?: 0f) * 100).toInt() }
  
      /** Replaces a row's posters and puts the focus back on the same poster, so you don't lose your place. */
-@@ -441,15 +498,18 @@ class BrowseActivity : Activity() {
+@@ -441,15 +499,18 @@ class BrowseActivity : Activity() {
          val title = this.rows[ri].title
          if (ri > 0) rows += Sheet.Row("Move the \u201c$title\u201d row up") { moveRow(ri, -1) }
          if (ri < this.rows.size - 1) rows += Sheet.Row("Move the \u201c$title\u201d row down") { moveRow(ri, 1) }
@@ -974,7 +979,7 @@ index 7826b3f..43c1d3e 100644
              if (playsDirectly) Jellyfin.play(this, s, it) else open(m)
          }
      }
-@@ -461,13 +521,17 @@ class BrowseActivity : Activity() {
+@@ -461,13 +522,17 @@ class BrowseActivity : Activity() {
              val resume = try { Jellyfin.resume(s) } catch (e: Exception) { null }
              val next = try { Jellyfin.nextUp(s) } catch (e: Exception) { null }
              runOnUiThread {
@@ -995,7 +1000,7 @@ index 7826b3f..43c1d3e 100644
                  }
              }
          }
-@@ -477,7 +541,7 @@ class BrowseActivity : Activity() {
+@@ -477,7 +542,7 @@ class BrowseActivity : Activity() {
      private fun loadTrakt() {
          bg {
              val next = try { Trakt.upNext(store) } catch (e: Exception) { emptyList() }
@@ -1004,7 +1009,7 @@ index 7826b3f..43c1d3e 100644
          }
          bg {
              val list = try { Trakt.watchlist(store) } catch (e: Exception) { emptyList() }
-@@ -554,8 +618,9 @@ class BrowseActivity : Activity() {
+@@ -554,8 +619,9 @@ class BrowseActivity : Activity() {
  
      private fun continueCards(list: List<StremioLibrary.Resume>) = list.map { r ->
          val item = MetaItem(r.imdb, if (r.season > 0) "series" else "movie", r.name, r.poster, null, null, null, null)
@@ -1016,7 +1021,7 @@ index 7826b3f..43c1d3e 100644
              Launch.play(this, store, r.imdb, r.name, r.season, r.episode, r.offsetMs) { say(it) }
          }
      }
-@@ -579,7 +644,7 @@ class BrowseActivity : Activity() {
+@@ -579,7 +645,7 @@ class BrowseActivity : Activity() {
                  val cards = continueCards(cw)
                  if (i >= 0 && cards.isEmpty()) removeRow(i)
                  else if (i >= 0) replaceRow(i, cards)
@@ -1025,7 +1030,7 @@ index 7826b3f..43c1d3e 100644
              }
          }
      }
-@@ -603,18 +668,18 @@ class BrowseActivity : Activity() {
+@@ -603,18 +669,18 @@ class BrowseActivity : Activity() {
          adapter.notifyDataSetChanged()
          focusedOnce = false
          userMoved = false
@@ -1050,7 +1055,7 @@ index 7826b3f..43c1d3e 100644
              if (OnDevice.videos.isNotEmpty()) say("You're offline. Videos on this device still play.")
              showDevice()
              return
-@@ -654,8 +719,8 @@ class BrowseActivity : Activity() {
+@@ -654,8 +720,8 @@ class BrowseActivity : Activity() {
              runOnUiThread {
                  place("new", RowData("New episodes", fresh.map { n ->
                      val item = MetaItem(n.imdb, "series", n.name, n.poster, null, null, null, n.title)
@@ -1916,7 +1921,7 @@ index 5aff295..4522322 100644
  object Lists {
      /** [early] rows sit above your add-ons' catalogues, the rest below. */
 diff --git a/app/src/main/java/com/skipper/player/MainActivity.kt b/app/src/main/java/com/skipper/player/MainActivity.kt
-index 3394ab4..a89aa1a 100644
+index 3394ab4..6f6f03a 100644
 --- a/app/src/main/java/com/skipper/player/MainActivity.kt
 +++ b/app/src/main/java/com/skipper/player/MainActivity.kt
 @@ -4,6 +4,7 @@ import android.app.Activity
@@ -2185,7 +2190,7 @@ index 3394ab4..a89aa1a 100644
 +                if (!touch) rowViews().firstOrNull()?.requestFocus()
              }
 +            // On a TV, moving down the groups shows each one's rows beside it
-+            if (!touch) setOnFocusChangeListener { _, has -> if (has) showGroup(g) }
++            if (!touch) setOnFocusChangeListener { _, has -> if (has && !redrawing) showGroup(g) }
          }
      }
  
@@ -2232,7 +2237,7 @@ index 3394ab4..a89aa1a 100644
                  LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
          }
      }
-@@ -152,215 +268,210 @@ class MainActivity : Activity() {
+@@ -152,215 +268,218 @@ class MainActivity : Activity() {
          return "saved " + (if (sameDay) "today " else DateFormat.getDateFormat(this).format(d) + " ") + DateFormat.getTimeFormat(this).format(d)
      }
  
@@ -2585,15 +2590,23 @@ index 3394ab4..a89aa1a 100644
 +            v.findViewById<TextView>(R.id.sp_summary).text = Touch.words(this, summary(g))
 +            v.isActivated = !onePage && g == group
          }
--
--        var rowIndex = 0
--        var focusView: View? = null
--        for (item in items) {
 +        groupsPage?.visibility = if (group == null) View.VISIBLE else View.GONE
 +        rowsPage?.visibility = if (group == null) View.GONE else View.VISIBLE
 +        val focused = rowViews().indexOfFirst { it.isFocused }
++        redrawing = true
 +        rows.removeAllViews()
-+        val g = group ?: return
++        group?.let { fillRows(it) }
++        if (focused >= 0) rowViews().let { it.getOrNull(focused.coerceAtMost(it.size - 1))?.requestFocus() }
++        redrawing = false
++    }
+ 
+-        var rowIndex = 0
+-        var focusView: View? = null
+-        for (item in items) {
++    /** While the rows are swapped, the remote lands on the first group for a moment: that isn't a choice of it. */
++    private var redrawing = false
++
++    private fun fillRows(g: Group) {
 +        heading.text = Touch.words(this, g.title)
 +        if (g == Group.DEVICE) { showStatus(); return }
 +        for (item in rowsOf(g)) {
@@ -2624,11 +2637,10 @@ index 3394ab4..a89aa1a 100644
 -
 -    override fun onResume() {
 -        super.onResume()
-+        if (focused >= 0) rowViews().let { it.getOrNull(focused.coerceAtMost(it.size - 1))?.requestFocus() }
      }
  
      @Deprecated("Deprecated in Java")
-@@ -410,7 +521,7 @@ class MainActivity : Activity() {
+@@ -410,7 +529,7 @@ class MainActivity : Activity() {
      private fun checkForUpdate() {
          busy = "Checking…"
          updateState = "Checking for updates…"
@@ -2637,7 +2649,7 @@ index 3394ab4..a89aa1a 100644
          Thread {
              val result = try { Result.success(Updater.check(this)) } catch (e: Exception) { Result.failure(e) }
              runOnUiThread {
-@@ -421,7 +532,7 @@ class MainActivity : Activity() {
+@@ -421,7 +540,7 @@ class MainActivity : Activity() {
                      update == null -> "Up to date"
                      else -> "v${update?.versionName} available"
                  }
@@ -2648,10 +2660,10 @@ index 3394ab4..a89aa1a 100644
      }
 diff --git a/app/src/main/java/com/skipper/player/Nav.kt b/app/src/main/java/com/skipper/player/Nav.kt
 new file mode 100644
-index 0000000..fc01b4c
+index 0000000..8d818d6
 --- /dev/null
 +++ b/app/src/main/java/com/skipper/player/Nav.kt
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,128 @@
 +package com.skipper.player
 +
 +import android.app.Activity
@@ -2747,7 +2759,10 @@ index 0000000..fc01b4c
 +            val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 +            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
 +            v.setPadding(i.left, if (top == null) i.top else 0, i.right, maxOf(i.bottom, keyboard))
-+            top?.invoke(i.top)
++            if (top != null) {
++                top(i.top)
++                if (!below) bar.setPadding(bar.paddingLeft, Ui.dp(a, 14) + i.top, bar.paddingRight, bar.paddingBottom)   // the picture goes under the clock, the menu doesn't
++            }
 +            if (below) bar.visibility = if (keyboard > i.bottom) View.GONE else View.VISIBLE   // the keyboard needs the room
 +            insets
 +        }
@@ -2813,9 +2828,19 @@ index 79b4f6b..dd3ed4b 100644
                  }
              }
 diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
-index f9d8d34..e012115 100644
+index f9d8d34..ffc8636 100644
 --- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
 +++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+@@ -266,8 +266,8 @@ open class PlayerActivity : Activity() {
+         Theme.register(this)
+         DiskCache.init(this)
+         setContentView(R.layout.activity_player)
+-        setUpTouch()
+         playerView = findViewById(R.id.player_view)
++        setUpTouch()
+         skipButton = findViewById(R.id.skip_button)
+         menuButton = findViewById(R.id.menu_button)
+         toastView = findViewById(R.id.toast)
 @@ -904,7 +904,10 @@ open class PlayerActivity : Activity() {
              val x = (w * mx.coerceIn(0, MARGIN_MAX) * 0.0025f).toInt()
              val y = (h * my.coerceIn(0, MARGIN_MAX) * 0.0025f).toInt()
@@ -2862,7 +2887,7 @@ index f9d8d34..e012115 100644
          pauseInfo.animate().cancel()
          pauseInfo.visibility = View.GONE
          findViewById<View>(R.id.pause_scrim)?.let { it.animate().cancel(); it.visibility = View.GONE }
-@@ -2766,14 +2780,15 @@ open class PlayerActivity : Activity() {
+@@ -2766,15 +2780,16 @@ open class PlayerActivity : Activity() {
          const val DEFAULT_MARGIN = 20
  
          /** The "Recent problems" list, newest first, with a Clear button. */
@@ -2875,11 +2900,13 @@ index f9d8d34..e012115 100644
                  if (list.isEmpty()) "Nothing has gone wrong recently." else list.joinToString("\n\n"),
                  eyebrow = "Diagnostics", onBack = onDone,
                  buttons = listOfNotNull(
-                     if (list.isEmpty()) null else "Clear" to { ProblemLog.clear(); onClear?.invoke(); onDone?.invoke(); Unit },
-+                    if (list.isEmpty() || details) null else "Full details" to { showProblems(activity, onDone, details = true, onClear = onClear) },
+-                    if (list.isEmpty()) null else "Clear" to { ProblemLog.clear(); onClear?.invoke(); onDone?.invoke(); Unit },
                      "OK" to { onDone?.invoke(); Unit },
++                    if (list.isEmpty() || details) null else "Full details" to { showProblems(activity, onDone, details = true, onClear = onClear) },
++                    if (list.isEmpty()) null else "Clear" to { ProblemLog.clear(); onClear?.invoke(); onDone?.invoke(); Unit },
                  ),
              )
+         }
 @@ -2791,6 +2806,11 @@ open class PlayerActivity : Activity() {
          // A menu covers half the screen and dims the rest, so the message goes on the menu
          Sheet.top()?.let { it.say(msg, max(ms, 4000L)); return }
