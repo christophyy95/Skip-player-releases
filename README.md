@@ -4,6 +4,8 @@
 
 **A free video player and home screen for Fire TV, Android TV, and Android phones and tablets that skips the boring bits.** It plays from your **Stremio** add-ons, your own **Plex, Jellyfin or Emby** server, or both, and automatically skips intros, recaps and end credits.
 
+<p align="center"><img src="screenshots/tv-home.jpg" alt="Leapframe's home screen on a TV, with Continue watching and Next up" width="860"></p>
+
 - **Skips intros, recaps and credits** using community skip times (IntroDB, SkipDB, AniSkip), with a Skip button or fully automatic. Fix a wrong time in a few presses.
 - **Next episode, automatically**, with a countdown, and your progress synced back to Stremio's Continue Watching and to Jellyfin.
 - **A proper TV home screen**: Continue watching, new episodes, your library, your add-ons' catalogues and ready-made rows (Trending, Because you watched, genres). Hide and reorder rows to taste.
@@ -16,6 +18,55 @@
 - **Make it yours**: a theme colour wheel, home rows you can hide and reorder, a home screen that remembers your place in every row, and a player you can set up your way: what the remote's held buttons do, the seek jump, the control bar, clock and time left, the Skip button, subtitle fonts and colours, skipping per show, playback speed and the next-episode countdown.
 
 Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
+
+## What it looks like
+
+### On the TV
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/tv-skipped-intro.jpg" alt="A video playing with the message Skipped intro"><br><sub><b>Intros, recaps and credits skip themselves.</b> Press ◀ to undo.</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tv-skip-button.jpg" alt="A title sequence with a Skip Intro button"><br><sub><b>Or choose for yourself</b> with a Skip button.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/tv-up-next.jpg" alt="The next episode with a Play now countdown"><br><sub><b>The next episode</b> starts after a short countdown.</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tv-fix-skip-times.jpg" alt="The Fix skip times menu"><br><sub><b>Skip time wrong?</b> Fix it in a few presses.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/tv-home-films.jpg" alt="Rows of film posters on the home screen"><br><sub><b>Rows you can hide and reorder</b>, from Stremio, your own server or both.</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tv-title-page.jpg" alt="A series page with its episodes"><br><sub><b>Series and film pages</b> remember where you got to.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/tv-controls.jpg" alt="The player controls"><br><sub><b>The player</b>, with skip points marked on the bar.</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tv-subtitles.jpg" alt="A subtitle over a video"><br><sub><b>Subtitles</b> in the size, font and colour you like.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/tv-search.jpg" alt="Search results"><br><sub><b>Search</b> with the remote, or type on your phone.</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tv-profiles.jpg" alt="The Who's watching list"><br><sub><b>A profile for each person</b>, with a kids timer and PIN.</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src="screenshots/tv-theme.jpg" alt="The theme colour wheel" width="640"><br><sub><b>Pick a colour</b> and the whole app follows.</sub></p>
+
+### On a phone
+
+<p align="center">
+<img src="screenshots/phone-home.jpg" alt="The home screen on a phone" width="23%">
+<img src="screenshots/phone-home-lower.jpg" alt="More rows on a phone" width="23%">
+<img src="screenshots/phone-title-page.jpg" alt="A series page on a phone" width="23%">
+<img src="screenshots/phone-search.jpg" alt="Search on a phone" width="23%">
+</p>
+
+### On a tablet
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/tablet-home.jpg" alt="The home screen on a tablet"><br><sub>The home screen</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tablet-player.jpg" alt="The player on a tablet"><br><sub>The player, with touch controls</sub></td>
+</tr>
+</table>
+
+<sub>These are real screens from Leapframe 1.0.165, taken on simulated devices. The films and series are made up and their artwork was drawn for these pictures: Leapframe doesn't come with anything to watch.</sub>
 
 ## Install (about 2 minutes)
 
