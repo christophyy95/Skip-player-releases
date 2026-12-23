@@ -1,0 +1,31 @@
+{
+ "group": "locked",
+ "results": [
+  {
+   "name": "Locked copy: switched on, and unreadable in the account",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "Locking and saving took 2 s on the simulated TV"
+   ],
+   "seconds": 60
+  },
+  {
+   "name": "Locked copy: a new device gets everything back after signing in",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 98
+  },
+  {
+   "name": "Locked copy: Skip, forgotten passphrase, and deleting it",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 104
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 22.1 MB/s (1511 bytes in 0.000s)
+PASSED       Locked copy: switched on, and unreadable in the account  (60 s)
+PASSED       Locked copy: a new device gets everything back after signing in  (98 s)
+PASSED       Locked copy: Skip, forgotten passphrase, and deleting it  (104 s)
+3 of 3 fine
