@@ -1,0 +1,95 @@
+{
+ "group": "server",
+ "results": [
+  {
+   "name": "Sign in with an address, name and password",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 62
+  },
+  {
+   "name": "Sign in with Quick Connect",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 22
+  },
+  {
+   "name": "Home screen: rows, moving about, title pages and Back",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 20
+  },
+  {
+   "name": "Search finds titles on your server",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 17
+  },
+  {
+   "name": "Play from a title page: progress goes to the server, and it resumes",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 31
+  },
+  {
+   "name": "Episodes list, seasons, and marking a series watched",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 15
+  },
+  {
+   "name": "The season's episodes under a series play, and Back on the home screen goes to the top first",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 28
+  },
+  {
+   "name": "One episode after another: skips, countdown, next, then “Still watching?”",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "Played: ep12, ep13, ep14"
+   ],
+   "seconds": 131
+  },
+  {
+   "name": "Next-episode countdown: OK plays now, Back leaves",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 77
+  },
+  {
+   "name": "A profile sharing the server sign-in keeps its watching to itself",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 38
+  },
+  {
+   "name": "Server switched off: the home screen says so, and recovers",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 8
+  }
+ ]
+}
