@@ -1,0 +1,43 @@
+{
+ "group": "menus-2",
+ "results": [
+  {
+   "name": "Menu › Sound: every item works and the video carries on",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "7 items"
+   ],
+   "seconds": 58
+  },
+  {
+   "name": "Menu › Skipping: every item works and the video carries on",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "11 items"
+   ],
+   "seconds": 59
+  },
+  {
+   "name": "Menu › Playback: every item works and the video carries on",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "7 items"
+   ],
+   "seconds": 43
+  },
+  {
+   "name": "Main menu: every line opens, and its summary is right",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 83
+  }
+ ]
+}
