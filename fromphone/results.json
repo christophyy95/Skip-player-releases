@@ -1,0 +1,46 @@
+{
+ "group": "fromphone",
+ "results": [
+  {
+   "name": "Play on TV: a phone is let in with a code, and starts a film where it left off",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 15
+  },
+  {
+   "name": "Play on TV: over something already playing, and Back goes home",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 23
+  },
+  {
+   "name": "Play on TV: a menu open on the TV doesn't get in the way",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 32
+  },
+  {
+   "name": "Play on TV: says why when it can't, and stops when taken away",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 25
+  },
+  {
+   "name": "Play on TV: from the screensaver",
+   "result": "warning",
+   "why": "it never started (state {'state': 'finding', 'text': ''}; on screen: nothing)",
+   "picture": "009-problem-play-on-tv-from-the-screensaver.jpg",
+   "log": "",
+   "notes": [],
+   "seconds": 54
+  }
+ ]
+}
