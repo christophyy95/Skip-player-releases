@@ -44,7 +44,7 @@ jobs:
       - id: parts
         name: Work out what to run
         env:
-          PARTS: "phones"
+          PARTS: "live,skipping,timers,menus-2,locked"
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, json, os, re

@@ -538,10 +538,10 @@ index 0000000..f00d451
 +    tv.picture("the film after the screensaver")
 diff --git a/.github/tv/check_live.py b/.github/tv/check_live.py
 new file mode 100644
-index 0000000..c326c2d
+index 0000000..0f9e1f7
 --- /dev/null
 +++ b/.github/tv/check_live.py
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,157 @@
 +"""Live TV: a make-believe provider's playlist, its channels, and what happens when one stops."""
 +import time
 +
@@ -682,6 +682,7 @@ index 0000000..c326c2d
 +    tv.wait("Morning two", timeout=20, why="search didn't find the channel")
 +    time.sleep(1)
 +    tv.picture("a channel in search")
++    tv.stop()     # Search stays in front otherwise
 +    tv.settings()
 +    tv.choose("Live TV")
 +    tv.wait("Look for changes now")
@@ -698,6 +699,19 @@ index 0000000..c326c2d
 +    time.sleep(2)
 +    if tv.seen("Zqxv News|Zqxv Sport"):
 +        raise Failed("the channels stayed on the home screen after removing them")
+diff --git a/.github/tv/check_skipping.py b/.github/tv/check_skipping.py
+index 4f75b39..0e68974 100644
+--- a/.github/tv/check_skipping.py
++++ b/.github/tv/check_skipping.py
+@@ -216,6 +216,8 @@ def theintrodb(tv):
+         tv.note(f"HTTP {e.code}: {text}")
+         if e.code == 404 and "no_submissions" in text:
+             return   # it works, but has no times for this episode
++        if e.code == 403 and "<html" in text.lower():
++            return   # its web protection turns GitHub's computers away; the same question works from elsewhere
+         raise Failed(f"TheIntroDB said HTTP {e.code}")
+     tv.note(json.dumps(body)[:700])
+     for kind in ("intro", "recap", "credits"):
 diff --git a/.github/tv/media.sh b/.github/tv/media.sh
 index 1f37c5f..494da3b 100644
 --- a/.github/tv/media.sh
@@ -4468,6 +4482,25 @@ index b2a0612..599f9cf 100644
          fun top(): Sheet? = open.lastOrNull { it.isShowing }
  
          /**
+diff --git a/app/src/main/java/com/skipper/player/SkipSources.kt b/app/src/main/java/com/skipper/player/SkipSources.kt
+index f5d0735..92232c3 100644
+--- a/app/src/main/java/com/skipper/player/SkipSources.kt
++++ b/app/src/main/java/com/skipper/player/SkipSources.kt
+@@ -115,8 +115,13 @@ object SkipSources {
+         return parse(j.optJSONObject("segments") ?: j, "IntroDB")
+     }
+ 
+-    private fun theIntroDb(imdb: String, season: Int, episode: Int, durationMs: Long): List<Segment> =
++    private fun theIntroDb(imdb: String, season: Int, episode: Int, durationMs: Long): List<Segment> = noneIfRefused {
+         parseTheIntroDb(JSONObject(Http.get(theIntroDbUrl(imdb, season, episode, durationMs))))
++    }
++
++    /** It only fills gaps, so if it won't answer this app (403), that's no reason to keep asking or to say anything. */
++    internal fun noneIfRefused(ask: () -> List<Segment>): List<Segment> =
++        try { ask() } catch (e: java.io.IOException) { if (e.message?.startsWith("HTTP 403") == true) emptyList() else throw e }
+ 
+     /** The length picks the times for this release; without it, the most common release's are given. */
+     internal fun theIntroDbUrl(imdb: String, season: Int, episode: Int, durationMs: Long) =
 diff --git a/app/src/main/java/com/skipper/player/SkipStore.kt b/app/src/main/java/com/skipper/player/SkipStore.kt
 index 248e976..f80c340 100644
 --- a/app/src/main/java/com/skipper/player/SkipStore.kt
@@ -5779,6 +5812,22 @@ index 0000000..ac45e14
 +        assertTrue(c.get().isFinishing)
 +    }
 +}
+diff --git a/app/src/test/java/com/skipper/player/SkipSourcesTest.kt b/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
+index 2bc5b3b..b502322 100644
+--- a/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
++++ b/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
+@@ -70,6 +70,11 @@ class SkipSourcesTest {
+         assertEquals("https://api.theintrodb.org/v4/media?imdb_id=tt1375666", SkipSources.theIntroDbUrl("tt1375666", 0, 0, 0))
+     }
+ 
++    @Test fun aRefusalFromTheIntroDbIsNoTimesButAFaultIsAFault() {
++        assertTrue(SkipSources.noneIfRefused { throw java.io.IOException("HTTP 403: Forbidden") }.isEmpty())
++        org.junit.Assert.assertThrows(java.io.IOException::class.java) { SkipSources.noneIfRefused { throw java.io.IOException("HTTP 503") } }
++    }
++
+     @Test fun readsTheIntroDb() {
+         val times = SkipSources.parseTheIntroDb(JSONObject("""{"tvdb_id":71663,"type":"tv","season":1,"episode":1,
+             "recap":[{"start_ms":null,"end_ms":23000}],
 diff --git a/public/PRIVACY.md b/public/PRIVACY.md
 index 3501a20..7fa92bb 100644
 --- a/public/PRIVACY.md
