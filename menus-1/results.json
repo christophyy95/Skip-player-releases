@@ -1,0 +1,45 @@
+{
+ "group": "menus-1",
+ "results": [
+  {
+   "name": "Menu › Picture: every item works and the video carries on",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "6 items"
+   ],
+   "seconds": 53
+  },
+  {
+   "name": "Menu › Subtitles: every item works and the video carries on",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "8 items"
+   ],
+   "seconds": 59
+  },
+  {
+   "name": "Menu › Controls & look: every item works and the video carries on",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "22 items"
+   ],
+   "seconds": 139
+  },
+  {
+   "name": "Menu › Help & info: every item works and the video carries on",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "9 items"
+   ],
+   "seconds": 88
+  }
+ ]
+}
