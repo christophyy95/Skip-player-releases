@@ -1,0 +1,9 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 12.9 MB/s (1511 bytes in 0.000s)
+PASSED       Play on TV: a phone is let in with a code, and starts a film where it left off  (15 s)
+PASSED       Play on TV: over something already playing, and Back goes home  (24 s)
+PASSED       Play on TV: a menu open on the TV doesn't get in the way  (28 s)
+PASSED       Play on TV: says why when it can't, and stops when taken away  (26 s)
+PASSED       Play on TV: with the screensaver on, it starts after a press on the remote  (21 s)
+5 of 5 fine
