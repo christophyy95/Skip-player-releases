@@ -42,36 +42,54 @@ Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
 <td width="50%" valign="top"><img src="screenshots/tv-title-page.jpg" alt="A series page with its episodes"><br><sub><b>Series and film pages</b> remember where you got to.</sub></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="screenshots/tv-live.jpg" alt="The live TV page: groups on the left, channels with what's on now and next"><br><sub><b>Live TV</b> from your own playlist link, with what's on now and next.</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tv-live-player.jpg" alt="A live football match with the channel and programme shown along the bottom"><br><sub><b>Change channel</b> with ▲ and ▼, and press OK to see what's on.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/tv-coming.jpg" alt="A home screen row of episodes due tonight, tomorrow and later in the week"><br><sub><b>Coming this week</b>: new episodes of the shows in your Stremio library.</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tv-profiles.jpg" alt="The Who's watching list"><br><sub><b>A profile for each person</b>, with a kids timer and PIN.</sub></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="screenshots/tv-controls.jpg" alt="The player controls"><br><sub><b>The player</b>, with skip points marked on the bar.</sub></td>
 <td width="50%" valign="top"><img src="screenshots/tv-subtitles.jpg" alt="A subtitle over a video"><br><sub><b>Subtitles</b> in the size, font and colour you like.</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/tv-search.jpg" alt="Search results"><br><sub><b>Search</b> with the remote, or type on your phone.</sub></td>
-<td width="50%" valign="top"><img src="screenshots/tv-profiles.jpg" alt="The Who's watching list"><br><sub><b>A profile for each person</b>, with a kids timer and PIN.</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tv-theme.jpg" alt="The theme colour wheel on a TV"><br><sub><b>Pick a colour</b> and the whole app follows.</sub></td>
 </tr>
 </table>
 
-<p align="center"><img src="screenshots/tv-theme.jpg" alt="The theme colour wheel on a TV" width="640"> <img src="screenshots/phone-theme.jpg" alt="The theme colour picker on a phone" width="162"><br><sub><b>Pick a colour</b> and the whole app follows: turn the wheel with the remote, or tap and drag on a phone or tablet.</sub></p>
-
 ### On a phone
 
-<p align="center">
-<img src="screenshots/phone-home.jpg" alt="The home screen on a phone" width="23%">
-<img src="screenshots/phone-home-lower.jpg" alt="More rows on a phone" width="23%">
-<img src="screenshots/phone-title-page.jpg" alt="A series page on a phone" width="23%">
-<img src="screenshots/phone-search.jpg" alt="Search on a phone" width="23%">
-</p>
+<table>
+<tr>
+<td width="25%" valign="top"><img src="screenshots/phone-home.jpg" alt="The home screen on a phone"><br><sub><b>Home</b>, made for touch.</sub></td>
+<td width="25%" valign="top"><img src="screenshots/phone-title-page.jpg" alt="A series page on a phone"><br><sub><b>Pick up</b> where you left off.</sub></td>
+<td width="25%" valign="top"><img src="screenshots/phone-live.jpg" alt="Live TV channels on a phone"><br><sub><b>Live TV</b>, with what's on now and next.</sub></td>
+<td width="25%" valign="top"><img src="screenshots/phone-pop-out.jpg" alt="A video playing in a small window over the home screen"><br><sub><b>Pop the video out</b> and carry on browsing.</sub></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><img src="screenshots/phone-play-on-tv.jpg" alt="Typing the code from the TV on a phone"><br><sub><b>Play on TV</b>: type the code from your TV, once.</sub></td>
+<td width="25%" valign="top"><img src="screenshots/phone-remote.jpg" alt="The phone as a remote, with play, arrows and subtitle buttons"><br><sub><b>Your phone is then the remote</b>: play, skip, menus and subtitles.</sub></td>
+<td width="25%" valign="top"><img src="screenshots/phone-remote-episodes.jpg" alt="The list of episodes on the phone remote"><br><sub><b>Choose another episode</b> without leaving the sofa.</sub></td>
+<td width="25%" valign="top"><img src="screenshots/phone-theme.jpg" alt="The theme colour picker on a phone"><br><sub><b>Tap a colour</b>, or drag to any shade.</sub></td>
+</tr>
+</table>
 
 ### On a tablet
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="screenshots/tablet-home.jpg" alt="The home screen on a tablet"><br><sub>The home screen</sub></td>
-<td width="50%" valign="top"><img src="screenshots/tablet-player.jpg" alt="The player on a tablet"><br><sub>The player, with touch controls</sub></td>
+<td width="50%" valign="top"><img src="screenshots/tablet-home.jpg" alt="The home screen on a tablet"><br><sub><b>The home screen</b></sub></td>
+<td width="50%" valign="top"><img src="screenshots/tablet-player.jpg" alt="The player on a tablet"><br><sub><b>The player</b>, with touch controls</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/tablet-live.jpg" alt="Live TV on a tablet"><br><sub><b>Live TV</b></sub></td>
+<td width="50%" valign="top"><img src="screenshots/tablet-pop-out.jpg" alt="A video in a small window over the home screen on a tablet"><br><sub><b>The pop-out player</b>, over the home screen</sub></td>
 </tr>
 </table>
 
-<sub>These are real screens from Leapframe 1.0.165, taken on simulated devices. The films and series are made up and their artwork was drawn for these pictures: Leapframe doesn't come with anything to watch.</sub>
+<sub>These are real screens from Leapframe 1.0.170, taken on simulated devices. The films, series and TV channels are made up and their artwork was drawn for these pictures: Leapframe doesn't come with anything to watch.</sub>
 
 ## Install (about 2 minutes)
 
