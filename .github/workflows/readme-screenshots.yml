@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  BUILD: "165"
+  BUILD: "170"
 
 jobs:
   app:
@@ -22,7 +22,7 @@ jobs:
         id: made
         with:
           path: out
-          key: app-${{ env.BUILD }}
+          key: app-${{ env.BUILD }}-made-up-catalogue
       - if: steps.made.outputs.cache-hit != 'true'
         run: |
           mkdir -p out && curl -fsSL --retry 5 -o out/source.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/build-$BUILD/leapframe-source.zip"
@@ -36,6 +36,9 @@ jobs:
       - if: steps.made.outputs.cache-hit != 'true'
         working-directory: leapframe-source
         run: |
+          # Stremio's catalogue is the pretend server's too, so that only made-up titles are in the pictures
+          grep -rlE 'https://(v3-cinemeta.strem.io|images.metahub.space)' app/src/main | \
+            xargs sed -i 's#https://v3-cinemeta.strem.io#http://10.0.2.2:8096/cinemeta#g; s#https://images.metahub.space#http://10.0.2.2:8096/metahub#g'
           export GITHUB_RUN_NUMBER=$BUILD SMOKE_TEST=1 TV_TEST=1     # numbered as the real version, so it isn't offered an update
           gradle -q assembleJustplayerRelease
           cp app/build/outputs/apk/justplayer/release/*.apk ../out/app.apk

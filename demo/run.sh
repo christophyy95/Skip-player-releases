@@ -10,4 +10,4 @@ adb shell settings put global hide_error_dialogs 1
 python3 demo/server.py source/.github/tv "$RUNNER_TEMP/media" demo/art > "$OUT/server.log" 2>&1 &
 trap "kill $!" EXIT
 sleep 2
-timeout 1800 python3 demo/shots.py "$1" source/.github/tv "$OUT" 2>&1 | tee "$OUT/log.txt"
+timeout 2300 python3 demo/shots.py "$1" source/.github/tv "$OUT" 2>&1 | tee "$OUT/log.txt"

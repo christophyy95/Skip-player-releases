@@ -8,7 +8,7 @@ clip() { # name, picture: ten seconds of slow drift
     -t 10 -c:v libx264 -preset veryfast -crf 19 -g 24 -video_track_timescale 12288 "$1.mp4"
 }
 clip recap hm2-wide & clip open hm3-wide & clip card hollowmere-card & wait
-clip one hm1-wide & clip two hm5-wide & clip end hm6-wide & wait
+clip one hm1-wide & clip two hm5-wide & clip end hm6-wide & clip match live-wide & wait
 add() { for ((i = 0; i < $2; i++)); do echo "file '$1.mp4'"; done; }
 { add recap 4; add open 2; add card 4; add one 120; add two 114; add end 8; } > list.txt     # 2520 seconds
 cat > chapters.txt <<'C'
@@ -23,4 +23,7 @@ for ((i = 0; i < 400; i++)); do
 done > en.srt
 $FF -f concat -i list.txt -f lavfi -i anullsrc=r=48000:cl=stereo -i en.srt -i chapters.txt -map_metadata 3 -map 0:v -map 1:a -map 2 \
   -c:v copy -c:a aac -b:a 64k -c:s srt -t 2520 -metadata:s:a:0 language=eng -metadata:s:s:0 language=eng episode.mkv
-ls -la episode.mkv
+# The live channel: ten minutes of the match
+{ add match 60; } > match.txt
+$FF -f concat -i match.txt -f lavfi -i anullsrc=r=48000:cl=stereo -map 0:v -map 1:a -c:v copy -c:a aac -b:a 64k -t 600 -f hls -hls_time 10 -hls_playlist_type vod match.m3u8
+ls -la episode.mkv match.m3u8

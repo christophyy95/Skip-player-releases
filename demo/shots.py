@@ -1,11 +1,13 @@
 """Takes the readme's pictures on a simulated TV, phone or tablet: shots.py DEVICE FOLDER_WITH_THE_TESTS OUT"""
 import io
 import json
-import os
-import subprocess
+import re
 import sys
+import threading
 import time
 import traceback
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 device, tests, out = sys.argv[1:4]
 sys.path.insert(0, tests)
@@ -16,6 +18,8 @@ tv = TV(out)
 d = tv.d
 ME = {"welcomeSeen": True, "tipsSeen": 999, "jf.url": "http://10.0.2.2:8096", "jf.token": "token", "jf.user": "user1",
       "jf.userName": "you", "jf.serverName": "Home Server", "jf.kind": "jellyfin"}
+LIVE = {"live.url": "http://10.0.2.2:8099/live/list.m3u", "liveFavourites": "harbour one\nfieldside\nowl light\nharbour news\nsunny side"}
+STREMIO = {"welcomeSeen": True, "tipsSeen": 999, "authKey": "auth-one", "stremioEmail": "you@example.com"}
 bad = []
 
 
@@ -24,8 +28,18 @@ def shot(name):
     print("took", name, flush=True)
 
 
+def thaw():
+    """The simulated phone's own home screen sometimes freezes while starting, and its message covers the app."""
+    for _ in range(5):
+        if not d(textMatches="(Pixel Launcher|System UI|Process system) isn't responding").exists:
+            return
+        d(text="Wait").click_exists(timeout=2)
+        time.sleep(3)
+
+
 def step(f):
     try:
+        thaw()
         f()
     except Exception as e:
         bad.append(f.__name__)
@@ -171,6 +185,43 @@ def tv_kids():
     shot("kids-timer")
 
 
+def tv_live():
+    tv.reset(**ME, **LIVE)
+    tv.home()
+    tv.go_to("Live TV", ("left", "down", "up"), limit=12)
+    tv.press("ok", gap=1.5)
+    tv.wait("Harbour One", timeout=30)
+    tv.go_to("All channels", ("left", "down", "up"), limit=8)
+    tv.press("right", gap=0.6)
+    tv.wait("Venn v Castle Rowe", timeout=20)
+    tv.go_to("Fieldside", ("down", "up"), limit=8)
+    time.sleep(4)
+    shot("live")
+    tv.press("ok", gap=1)
+    tv.wait_playing(60)
+    time.sleep(9)
+    tv.press("ok", gap=1)
+    shot("live-player")
+
+
+def tv_coming():
+    tv.reset(**STREMIO, **LIVE)
+    tv.home()
+    tv.wait("^Continue watching$", timeout=40)
+    time.sleep(15)
+    shot("stremio-home")
+    for _ in range(8):
+        tv.press("down", gap=1)
+        if tv.seen("^Coming this week$") and re.search("S\\d+ E\\d+ · (The Second Shadow|Slack Tide)", " ".join(tv.focused() or [])):
+            break
+    time.sleep(3)
+    shot("coming")
+    tv.press("right", gap=3)
+    shot("coming-2")
+    tv.press("down", gap=3)
+    shot("live-on-home")
+
+
 # ---------- phones and tablets, by touch ----------
 
 def tap(text, timeout=15):
@@ -201,7 +252,7 @@ def touch_home():
     shot("home-lower")
 
 
-def touch_title():
+def open_series():
     home()
     for _ in range(8):
         if d(textMatches=".*New series.*").exists:
@@ -216,6 +267,10 @@ def touch_title():
         heading = d(textMatches=".*New series.*").info["bounds"]
     d.click(heading["left"] + size[0] // (8 if device == "phone" else 24), heading["bottom"] + int(size[1] * 0.08))
     time.sleep(5)
+
+
+def touch_title():
+    open_series()
     shot("title-page")
 
 
@@ -224,8 +279,12 @@ def touch_settings():
     tap("Settings")
     time.sleep(2)
     shot("settings")
-    tap("Search") if d(text="Search").exists else None
-    time.sleep(1)
+    if not d(text="Theme colour").exists:
+        tap("Home screen & look")
+    tap("Theme colour")
+    d(description="Teal").click()
+    time.sleep(2)
+    shot("theme")
 
 
 def touch_search():
@@ -267,7 +326,103 @@ def touch_player():
     shot("menu")
 
 
-for f in ((tv_home, tv_title, tv_skipped, tv_player, tv_next, tv_search, tv_settings, tv_profiles, tv_kids) if device == "tv" else
-          (touch_home, touch_title, touch_settings, touch_search, touch_player)):
+def open_live():
+    tv.reset(**ME, **LIVE)
+    tv.home()
+    tap("Live TV")
+    tap("All channels", 30)
+    tv.wait("Venn v Castle Rowe", timeout=30)
+    time.sleep(4)
+
+
+def touch_live():
+    open_live()
+    shot("live")
+    tap(".*Fieldside")
+    tv.wait_playing(60)
+    time.sleep(8)
+    if not d(text="Next").exists:
+        w, h = d.window_size()
+        d.click(w // 4, h // 3)
+        time.sleep(0.8)
+    shot("live-player")
+    d.press("back")
+
+
+def popped():
+    end = time.time() + 15
+    while not re.search(r"[wW]indowingMode=pinned|mode=pinned", sh("dumpsys activity activities")):
+        if time.time() > end:
+            raise RuntimeError("it didn't pop out")
+        time.sleep(0.5)
+
+
+def touch_pop():
+    home()          # its rows are kept, so they're there at once behind the small window
+    play(1000, fresh=False)
+    time.sleep(6)
+    d.press("home")
+    popped()
+    time.sleep(4)
+    sh(f"am start -W -n {APP}/com.skipper.player.BrowseActivity")
+    time.sleep(8)
+    popped()
+    if device == "phone":
+        d.set_orientation("natural")
+        time.sleep(2)
+    shot("pop-out")
+    d.swipe_ext("up", scale=0.5)
+    time.sleep(3)
+    shot("pop-out-lower")
+
+
+class PretendTV(BaseHTTPRequestHandler):
+    """Leapframe on a TV, as far as the phone can tell, with the app's own remote page."""
+    page = re.search(r'val PAGE = """(.*?)"""', open(f"{tests}/../../app/src/main/java/com/skipper/player/RemoteServer.kt").read(), re.S)[1]
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        q = dict(urllib.parse.parse_qsl(u.query))
+        titles = ("The Boathouse", "Low Water", "The Drowned Bell", "What the Fog Kept", "Names in the Ledger", "The Far Shore")
+        body = {
+            "/": self.page,
+            "/tv/hello": {"app": "leapframe", "id": "tv1", "name": "Lounge TV"},
+            "/tv/pair": {"ok": True} if "name" in q else {"ok": True, "key": "k3y", "id": "tv1", "name": "Lounge TV"},
+            "/tv/play": {"ok": True},
+            "/tv/status": {"state": "playing", "text": ""},
+            "/api/state": {"title": "Hollowmere", "sub": "S1 · E3  The Drowned Bell", "pos": 1_283_000, "dur": 2_520_000, "playing": True, "ends": "Ends 20:50"},
+            "/api/episodes": [{"s": 1, "e": n, "title": t, "img": f"http://10.0.2.2:8096/art/hm{n}-wide.jpg", "now": n == 3} for n, t in enumerate(titles, 1)],
+        }.get(u.path, {})
+        out = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html" if u.path == "/" else "application/json")
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
+
+def touch_play_on_tv():
+    server = ThreadingHTTPServer(("0.0.0.0", 8765), PretendTV)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        open_series()
+        tap("Play on TV")
+        if not d(text="Type the code on your TV").wait(timeout=60):
+            raise RuntimeError(tv.summary())
+        shot("play-on-tv-code")
+        d(className="android.widget.EditText").set_text("4821")
+        time.sleep(10)
+        shot("play-on-tv")
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+for f in ((tv_live, tv_coming, tv_home, tv_title, tv_skipped, tv_player, tv_next, tv_search, tv_settings, tv_profiles, tv_kids) if device == "tv" else
+          (touch_live, touch_pop, touch_play_on_tv, touch_settings, touch_home, touch_title, touch_search, touch_player)):
     step(f)
 print("PROBLEMS:", bad)
