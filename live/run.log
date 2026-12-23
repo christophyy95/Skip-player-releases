@@ -1,0 +1,7 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 15.6 MB/s (1511 bytes in 0.000s)
+PASSED       Live TV: type a playlist link, see the channels and what's on, and keep a favourite  (36 s)
+PASSED       Live TV: watch, change channel, carry on after a dropped connection, and a channel that's gone  (49 s)
+PASSED       Live TV: found by search, and removed again  (40 s)
+3 of 3 fine
