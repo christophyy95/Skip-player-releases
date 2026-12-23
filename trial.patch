@@ -1,5 +1,5 @@
 diff --git a/.github/phone/check.py b/.github/phone/check.py
-index 6052ff3..2341964 100644
+index 6052ff3..e741bd3 100644
 --- a/.github/phone/check.py
 +++ b/.github/phone/check.py
 @@ -4,8 +4,11 @@ import json
@@ -98,7 +98,7 @@ index 6052ff3..2341964 100644
 +        time.sleep(1.5)
 +        tv.close()
 +        tap(name)
-+        find("Open Leapframe on Lounge TV.*", 20)
++        find("(?s)Open Leapframe on Lounge TV.*", 20)
 +        fits()
 +        shot("tv-not-open")
 +        tv.open()
@@ -273,10 +273,10 @@ index 6052ff3..2341964 100644
  print("PROBLEMS: " + ", ".join(problems) if problems else "ALL PASSED")
 diff --git a/.github/tv/check_coming.py b/.github/tv/check_coming.py
 new file mode 100644
-index 0000000..39c9a70
+index 0000000..f249ee1
 --- /dev/null
 +++ b/.github/tv/check_coming.py
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,80 @@
 +"""The home screen's Coming this week row, with a real show from Stremio's catalogue that has an episode due."""
 +import json
 +import time
@@ -337,7 +337,11 @@ index 0000000..39c9a70
 +    time.sleep(3)
 +    tv.press("up", "up", "up", gap=0.7)
 +    tv.go_to(name, ("down",), limit=6)
-+    tv.wait(f"S{season} E{episode}", why="the card doesn't say which episode is coming")
++    for _ in range(3):      # the same show can be in New episodes and other rows above
++        if tv.seen(f"S{season} E{episode}\\b"):
++            break
++        tv.press("down", gap=1)
++    tv.wait(f"S{season} E{episode}\\b", why="the card doesn't say which episode is coming")
 +    tv.wait("New tonight|New today|Tomorrow|(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day", why="the card doesn't say which day")
 +    tv.picture("coming this week")
 +    if not host("/__stremio").get(id):
@@ -355,10 +359,10 @@ index 0000000..39c9a70
 +        raise Failed("the row came back after it was switched off")
 diff --git a/.github/tv/check_fromphone.py b/.github/tv/check_fromphone.py
 new file mode 100644
-index 0000000..7f61a76
+index 0000000..f00d451
 --- /dev/null
 +++ b/.github/tv/check_fromphone.py
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,171 @@
 +"""Play on TV: this computer takes the part of a phone that starts things in Leapframe on the simulated TV."""
 +import json
 +import subprocess
@@ -509,27 +513,33 @@ index 0000000..7f61a76
 +        raise Failed("it still answers with Leapframe closed")
 +
 +
-+@check("Play on TV: from the screensaver", soft=True)
++@check("Play on TV: with the screensaver on, it starts after a press on the remote")
 +def screensaver(tv):
 +    let_in(tv)
 +    sh("settings put secure screensaver_enabled 1")
 +    sh("am start -n com.android.systemui/.Somnambulator")
 +    time.sleep(5)
 +    if "mWakefulness=Dreaming" not in sh("dumpsys power"):
-+        raise Failed("this simulated TV has no screensaver to try")
-+    tv.picture("the TV's screensaver")
-+    if not listening():
-+        raise Failed("the TV stopped answering behind its screensaver")
-+    ask("/tv/play", at=0, **KID)
++        raise RuntimeError("this simulated TV has no screensaver to try")
++    said = ask("/tv/play", at=0, **KID)
++    if said.get("error") == "asleep":
++        time.sleep(2)
++        if "mWakefulness=Dreaming" in sh("dumpsys power"):
++            tv.press("up", gap=2)
++        else:
++            tv.note("The phone ended the screensaver by itself")
++        said = ask("/tv/play", at=0, **KID)
++    if not said.get("ok"):
++        raise Failed(f"the TV wouldn't play it: {said}")
 +    until_playing(tv)
 +    tv.expect_moving()
 +    tv.picture("the film after the screensaver")
 diff --git a/.github/tv/check_live.py b/.github/tv/check_live.py
 new file mode 100644
-index 0000000..a3d2251
+index 0000000..c326c2d
 --- /dev/null
 +++ b/.github/tv/check_live.py
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,156 @@
 +"""Live TV: a make-believe provider's playlist, its channels, and what happens when one stops."""
 +import time
 +
@@ -551,6 +561,17 @@ index 0000000..a3d2251
 +    pid = sh(f"pidof {APP}").strip()
 +    if any("hunter2" in l and f" {pid} " in l for l in sh("logcat -d").splitlines()):
 +        raise Failed("the playlist's login is in Android's log")
++
++
++def moving_picture(tv):
++    """A live channel has no position to go by, so this looks at whether the picture is changing."""
++    tv.wait_playing()
++    for _ in range(6):
++        a = sh("screencap -p", raw=True)
++        time.sleep(1.5)
++        if a != sh("screencap -p", raw=True) and tv.session()[0] == 3:
++            return
++    raise Failed("the channel's picture isn't moving")
 +
 +
 +def add_channels(tv):
@@ -613,7 +634,7 @@ index 0000000..a3d2251
 +    tv.go_to("101", ("up", "down"), limit=4)
 +    tv.press("ok", gap=1)
 +    tv.wait("Morning one", why="opening a channel didn't say what's on")
-+    tv.expect_moving(3)
++    moving_picture(tv)
 +    tv.picture("a live channel")
 +    tv.press("up", gap=0.5)
 +    tv.wait("Zqxv Sport", why="▲ didn't go to the next channel")
@@ -624,7 +645,7 @@ index 0000000..a3d2251
 +        if time.time() > end:
 +            raise Failed("it didn't connect again after the provider hung up")
 +        time.sleep(1)
-+    tv.expect_moving(3)
++    moving_picture(tv)
 +    tv.press("ok", gap=0.8)
 +    tv.wait("Morning two", why="OK didn't show what's on")
 +    tv.press("up", gap=1)
@@ -652,7 +673,7 @@ index 0000000..a3d2251
 +@check("Live TV: found by search, and removed again")
 +def elsewhere(tv):
 +    add_channels(tv)
-+    tv.press("back", "back", gap=1.2)
++    tv.home()
 +    tv.go_to("Search", ("left", "up", "down"), limit=12)
 +    tv.press("ok", gap=2)
 +    tv.type("zqxv sport")
@@ -847,7 +868,7 @@ index 3501a20..7fa92bb 100644
  ## Security
  Sign-ins stay in Leapframe's private storage on the Fire TV, unless you turn on the locked copy. Stream links can contain your streaming account's key, so don't share photos of Help & info › What was detected. Only install Leapframe from its own update button or is.gd/leapframe.
 diff --git a/README.md b/README.md
-index 0346082..9a9a0f2 100644
+index 0346082..a613cd3 100644
 --- a/README.md
 +++ b/README.md
 @@ -8,10 +8,11 @@ A video player for Fire TV, Android TV, and Android phones and tablets, that Str
@@ -884,7 +905,7 @@ index 0346082..9a9a0f2 100644
 +
 +The phone sends the title's ID, the episode and the place in it, never a stream link: the TV asks its own add-ons, so the source suits the TV. Its profile, age limit, PIN and kids timer apply, and the phone's own age limit is checked before sending. Home server titles need the TV to be signed in to the same server. Requests need a header that web pages can't add, so a website can't reach the TV through a browser. It's plain HTTP inside the home network.
 +
-+**Limits**: Android doesn't let a closed app open itself, so Leapframe has to be open on the TV. The phone keeps trying for 3 minutes, and it starts as soon as Leapframe is opened. It should also work from the TV's screensaver, which it ends. Each end is tested on simulated devices, but it has not been tried between a real phone and a real Fire TV yet.
++**Limits**: Android doesn't let a closed app open itself, so Leapframe has to be open on the TV. The phone keeps trying for 3 minutes, and it starts as soon as Leapframe is opened. The same goes for the TV's screensaver: Android won't let an app open anything behind it, so the phone asks for a press on the TV's remote and then carries on. Each end is tested on simulated devices, but it has not been tried between a real phone and a real Fire TV yet.
 +
 +Apart from Play on TV, a TV isn't affected: everything touch-only is in `Touch.kt`, `PlayerTouch.kt` and `PopOut.kt`. It's tested on two simulated phones (Android 10 and 15) and a simulated tablet (Android 11), and is in use on one real tablet. It hasn't been tried on a real phone yet, nor with Stremio's own phone app handing over a video.
  
@@ -982,14 +1003,14 @@ index 8cc8ee5..a7264e4 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index bf83b41..245615c 100644
+index bf83b41..2aa99e6 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -4,6 +4,8 @@
      <uses-permission android:name="android.permission.INTERNET" />
      <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
      <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-+    <!-- Play on TV: ends the TV's screensaver when a phone starts something -->
++    <!-- Play on TV: asks for the TV's screensaver to end when a phone starts something -->
 +    <uses-permission android:name="android.permission.WAKE_LOCK" />
  
      <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -1026,7 +1047,7 @@ index bf83b41..245615c 100644
              <intent-filter>
                  <action android:name="android.intent.action.VIEW" />
 diff --git a/app/src/main/assets/guide.md b/app/src/main/assets/guide.md
-index 30da196..fac8ec8 100644
+index 30da196..7d3b20c 100644
 --- a/app/src/main/assets/guide.md
 +++ b/app/src/main/assets/guide.md
 @@ -13,7 +13,7 @@ The first time, Fire TV asks you to allow Leapframe to install apps: switch it o
@@ -1058,7 +1079,7 @@ index 30da196..fac8ec8 100644
 +Find something on your phone or tablet, tap once, and it starts in Leapframe on your TV, from where you left off.
 +- **The first time**: open Leapframe on the TV. On the phone, open a film or series and tap **Play on TV**. The TV shows a 4-digit code: type it on the phone. You only do this once for each phone.
 +- **After that**, one tap on **Play on TV** is enough, and the phone turns into the remote. **Back** on the phone returns to browsing while the TV carries on.
-+- **Leapframe has to be open on the TV**, on any of its screens. If it isn't, the phone says so and waits: open Leapframe and it starts by itself.
++- **Leapframe has to be open on the TV**, on any of its screens. If it isn't, the phone says so and waits: open Leapframe and it starts by itself. If the TV's screensaver is on, press any button on its remote.
 +- **Another episode**: press and hold it in the row on its page, or open **Episodes** and turn on **Play the one I pick on the TV**. Posters you press and hold on the home screen have **Play on TV** too, for films and for anything in Continue watching.
 +- **Already watching on the phone?** **Menu › Phone remote & watch together › Watch this on the TV** carries on there from the same place.
 +- **The TV finds its own stream**, with its own Stremio sign-in and the profile in use there, so you get a source that suits the TV. Its age limit, PIN and kids timer still apply. Videos kept on the phone itself can't be sent.
@@ -3405,10 +3426,10 @@ index 8d818d6..7cb5965 100644
              }.wrap(content)
 diff --git a/app/src/main/java/com/skipper/player/PlayOnTv.kt b/app/src/main/java/com/skipper/player/PlayOnTv.kt
 new file mode 100644
-index 0000000..bf7b3c0
+index 0000000..61e513f
 --- /dev/null
 +++ b/app/src/main/java/com/skipper/player/PlayOnTv.kt
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,272 @@
 +package com.skipper.player
 +
 +import android.annotation.SuppressLint
@@ -3516,8 +3537,10 @@ index 0000000..bf7b3c0
 +                    misses++
 +                    if (asked && misses < 4) { Thread.sleep(700); continue }   // the Wi-Fi may only have blinked
 +                    asked = false
-+                    say("Open Leapframe on ${tv.name}, or press a button on its remote if the screen is off.\n\nThis starts by itself once Leapframe is open there.")
-+                    if (misses % 5 == 2) TvLink.findAgain(a, tv)?.let { tv = it }
++                    val asleep = e is TvLink.Refused && e.why == "asleep"
++                    say(if (asleep) "The screensaver is on. Press any button on the TV's remote, and this starts by itself."
++                        else "Open Leapframe on ${tv.name}, or press a button on its remote if the screen is off.\n\nThis starts by itself once Leapframe is open there.")
++                    if (!asleep && misses % 5 == 2) TvLink.findAgain(a, tv)?.let { tv = it }
 +                    Thread.sleep(1500)
 +                }
 +            }
@@ -3573,6 +3596,7 @@ index 0000000..bf7b3c0
 +        "refused" -> "The TV said no. You can ask again in a minute."
 +        "wrong" -> "That isn't the code on the TV. Try again."
 +        "expired" -> "That code has run out. Ask for a new one."
++        "asleep" -> "The TV's screensaver is on. Press a button on its remote, then choose New code."
 +        "closed" -> "Leapframe isn't open on ${tv.name}."
 +        else -> "Couldn't reach ${tv.name}. Is Leapframe still open there?"
 +    }
@@ -4640,7 +4664,7 @@ index 0000000..0bb3691
 +}
 diff --git a/app/src/main/java/com/skipper/player/TvLink.kt b/app/src/main/java/com/skipper/player/TvLink.kt
 new file mode 100644
-index 0000000..0c2d525
+index 0000000..ee88862
 --- /dev/null
 +++ b/app/src/main/java/com/skipper/player/TvLink.kt
 @@ -0,0 +1,94 @@
@@ -4669,7 +4693,7 @@ index 0000000..0c2d525
 +    /** [key]: what the TV gave this phone when it was let in; empty until then. */
 +    data class Tv(val id: String, val name: String, val host: String, val key: String = "")
 +
-+    /** The TV answered, and said no: "unpaired", "closed", "wrong", "expired", "refused" or "busy". */
++    /** The TV answered, and said no: "unpaired", "closed", "asleep", "wrong", "expired", "refused" or "busy". */
 +    class Refused(val why: String) : IOException("The TV said: $why")
 +
 +    private fun prefs(c: Context): SharedPreferences = c.applicationContext.getSharedPreferences("tvs", Context.MODE_PRIVATE)
@@ -4740,10 +4764,10 @@ index 0000000..0c2d525
 +}
 diff --git a/app/src/main/java/com/skipper/player/TvReceiver.kt b/app/src/main/java/com/skipper/player/TvReceiver.kt
 new file mode 100644
-index 0000000..cbacf6a
+index 0000000..20e7fd4
 --- /dev/null
 +++ b/app/src/main/java/com/skipper/player/TvReceiver.kt
-@@ -0,0 +1,293 @@
+@@ -0,0 +1,297 @@
 +package com.skipper.player
 +
 +import android.app.Activity
@@ -4886,9 +4910,8 @@ index 0000000..cbacf6a
 +
 +    private fun showCode(name: String): JSONObject {
 +        if (now() - refusedAt < REFUSED_FOR) return problem("refused")
-+        val a = here() ?: return problem("closed")
++        val a = here() ?: return away()
 +        endCode()
-+        wake()
 +        val c = newCode(name)
 +        var refused = false
 +        codeSheet = Sheet.form(a, "Let “$name” play things here?", "Type this code on it. You only do this once.", eyebrow = "Play on TV",
@@ -4939,16 +4962,13 @@ index 0000000..cbacf6a
 +    private var before: WeakReference<Activity>? = null
 +
 +    /** A Leapframe screen to open things from, if there is one. */
-+    private fun here(): Activity? = front?.get()?.takeIf { (showing > 0 || dreaming) && !it.isDestroyed && !it.isFinishing }
++    private fun here(): Activity? = front?.get()?.takeIf { showing > 0 && !dreaming && !it.isDestroyed && !it.isFinishing }
 +
 +    private fun play(q: Map<String, String>): JSONObject {
-+        if (here() == null) return problem("closed")
++        if (here() == null) return away()
 +        val n = ++asked
 +        state = "finding"; text = ""
-+        val asleep = showing == 0
-+        wake()
-+        // From behind the screensaver, Leapframe takes a moment to be on screen again
-+        if (asleep) main.postDelayed({ if (n == asked) find(q, n) }, 1500) else find(q, n)
++        find(q, n)
 +        return ok()
 +    }
 +
@@ -5009,10 +5029,18 @@ index 0000000..cbacf6a
 +        }
 +    }
 +
-+    /** Ends the TV's screensaver, as a press on the remote would. */
++    /**
++     * Nothing to open a video from. Behind the TV's screensaver Android won't let an app open anything, and most
++     * versions won't let it end the screensaver either: it's asked to, and the phone asks for a press on the remote.
++     */
++    private fun away(): JSONObject {
++        if (!dreaming) return problem("closed")
++        wake()
++        return problem("asleep")
++    }
++
 +    @Suppress("DEPRECATION")
 +    private fun wake() {
-+        if (!dreaming) return
 +        try {
 +            app.getSystemService(PowerManager::class.java)
 +                .newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "leapframe:playontv").acquire(5000)

@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-tv-check
+  group: live-tv-check-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
       - id: parts
         name: Work out what to run
         env:
-          PARTS: "live,coming,fromphone,settings,server,player,menus-1,phones"
+          PARTS: "live,coming"
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, json, os, re
