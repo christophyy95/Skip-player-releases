@@ -1,0 +1,13 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 24.9 MB/s (1511 bytes in 0.000s)
+PASSED       First video shows the shortcuts once  (29 s)
+PASSED       Remote: jump, pause, controls, media keys and Back  (50 s)
+PASSED       Resumes where you stopped, and can start from the beginning  (35 s)
+PASSED       Subtitles: on, off, language, styled signs, and remembered  (127 s)
+PASSED       Sound tracks: choose one, and the show remembers it  (76 s)
+PASSED       Picture and sound formats  (172 s)
+PASSED       A file with zipped tracks plays, with its subtitles  (75 s)
+PASSED       Faults: a missing file, a page instead of a video, and a dropped connection  (41 s)
+PASSED       Phone remote: the page answers and its buttons work  (28 s)
+9 of 9 fine
