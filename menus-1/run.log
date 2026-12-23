@@ -1,0 +1,8 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 19.8 MB/s (1511 bytes in 0.000s)
+PASSED       Menu › Picture: every item works and the video carries on  (47 s)
+PASSED       Menu › Subtitles: every item works and the video carries on  (55 s)
+PASSED       Menu › Controls & look: every item works and the video carries on  (120 s)
+PASSED       Menu › Help & info: every item works and the video carries on  (78 s)
+4 of 4 fine
