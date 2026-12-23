@@ -11,6 +11,7 @@ permissions:
 
 env:
   BUILD: "170"
+  ONLY: "tv_live touch_live touch_play_on_tv"     # names from demo/shots.py, or empty for every picture
 
 jobs:
   app:

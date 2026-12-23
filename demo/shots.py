@@ -1,6 +1,7 @@
 """Takes the readme's pictures on a simulated TV, phone or tablet: shots.py DEVICE FOLDER_WITH_THE_TESTS OUT"""
 import io
 import json
+import os
 import re
 import sys
 import threading
@@ -194,7 +195,7 @@ def tv_live():
     tv.go_to("All channels", ("left", "down", "up"), limit=8)
     tv.press("right", gap=0.6)
     tv.wait("Venn v Castle Rowe", timeout=20)
-    tv.go_to("Fieldside", ("down", "up"), limit=8)
+    tv.go_to("104", ("down", "up"), limit=8)
     time.sleep(4)
     shot("live")
     tv.press("ok", gap=1)
@@ -327,6 +328,9 @@ def touch_player():
 
 
 def open_live():
+    clean_bar()
+    if device == "phone":
+        d.set_orientation("natural")
     tv.reset(**ME, **LIVE)
     tv.home()
     tap("Live TV")
@@ -417,6 +421,10 @@ def touch_play_on_tv():
         d(className="android.widget.EditText").set_text("4821")
         time.sleep(10)
         shot("play-on-tv")
+        d.swipe_ext("up", scale=0.8)
+        d.swipe_ext("up", scale=0.8)
+        time.sleep(2)
+        shot("play-on-tv-episodes")
     finally:
         server.shutdown()
         server.server_close()
@@ -424,5 +432,6 @@ def touch_play_on_tv():
 
 for f in ((tv_live, tv_coming, tv_home, tv_title, tv_skipped, tv_player, tv_next, tv_search, tv_settings, tv_profiles, tv_kids) if device == "tv" else
           (touch_live, touch_pop, touch_play_on_tv, touch_settings, touch_home, touch_title, touch_search, touch_player)):
-    step(f)
+    if not os.environ.get("ONLY") or f.__name__ in os.environ["ONLY"].split():
+        step(f)
 print("PROBLEMS:", bad)
