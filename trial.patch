@@ -1,0 +1,1760 @@
+diff --git a/.github/phone/check.py b/.github/phone/check.py
+index 6052ff3..06d1ea2 100644
+--- a/.github/phone/check.py
++++ b/.github/phone/check.py
+@@ -4,8 +4,11 @@ import json
+ import re
+ import subprocess
+ import sys
++import threading
+ import time
++import urllib.parse
+ import urllib.request
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+ 
+ import uiautomator2
+ 
+@@ -280,6 +283,118 @@ def title_page():
+     time.sleep(1)
+ 
+ 
++class MakeBelieveTV:
++    """Leapframe on a TV, as far as the phone can tell: at 10.0.2.2, among the addresses it looks through."""
++    def __init__(self):
++        self.asked = []
++        self.server = None
++
++    def open(self):
++        tv = self
++
++        class Handler(BaseHTTPRequestHandler):
++            def log_message(self, *a):
++                pass
++
++            def do_GET(self):
++                u = urllib.parse.urlparse(self.path)
++                q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
++                kind, body = "application/json", {}
++                if u.path == "/":
++                    kind, body = "text/html", f"<h1>Remote for {'the right key' if q.get('t') == 'k3y' else 'nobody'}</h1>"
++                elif self.headers.get("X-Leapframe") != "1":
++                    pass
++                elif u.path == "/tv/hello":
++                    body = {"app": "leapframe", "id": "tv1", "name": "Lounge TV"}
++                elif u.path == "/tv/pair":
++                    body = {"ok": True} if "name" in q else {"ok": True, "key": "k3y", "id": "tv1", "name": "Lounge TV"} if q["code"] == "4821" else {"error": "wrong"}
++                elif self.headers.get("X-Leapframe-Key") != "k3y":
++                    body = {"error": "unpaired"}
++                elif u.path == "/tv/play":
++                    tv.asked.append(q)
++                    tv.at = time.time()
++                    body = {"ok": True}
++                elif u.path == "/tv/status":
++                    body = {"state": "playing" if time.time() > tv.at + 2 else "finding", "text": ""}
++                out = body.encode() if isinstance(body, str) else json.dumps(body).encode()
++                self.send_response(200)
++                self.send_header("Content-Type", kind)
++                self.send_header("Content-Length", str(len(out)))
++                self.end_headers()
++                self.wfile.write(out)
++
++        self.server = ThreadingHTTPServer(("0.0.0.0", 8765), Handler)
++        self.server.daemon_threads = True
++        threading.Thread(target=self.server.serve_forever, daemon=True).start()
++
++    def close(self):
++        self.server.shutdown()
++        self.server.server_close()
++
++
++def play_on_tv():
++    """Finds the TV, types its code, and plays: then again with one tap, and with Leapframe closed on the TV at first."""
++    tv = MakeBelieveTV()
++    tv.open()
++    try:
++        d(className="android.widget.FrameLayout", clickable=True)[0].click()
++        find(".*Play.*", 15)
++        time.sleep(2)
++        name = "Play on TV"
++        tap(name)
++        find("Type the code on your TV", 40)
++        fits()
++        box = d(className="android.widget.EditText")
++        box.set_text("1111")
++        find("That isn't the code.*", 10)
++        shot("tv-wrong-code")
++        box.set_text("4821")
++        find("Remote for the right key", 25)
++        shot("tv-remote")
++        need(tv.asked and tv.asked[0].get("src") == "server" and tv.asked[0].get("server") == "Test Server" and tv.asked[0].get("id"),
++             f"the TV was asked for the wrong thing: {tv.asked}")
++        d(description="Back").click()
++        time.sleep(1.5)
++        tap(name)
++        find("Finding the best stream.*|Remote for the right key", 10)
++        find("Remote for the right key", 20)
++        need(len(tv.asked) == 2, f"asked {len(tv.asked)} times")
++        d(description="Back").click()
++        time.sleep(1.5)
++        tv.close()
++        tap(name)
++        find("(?s)Open Leapframe on Lounge TV.*", 20)
++        fits()
++        shot("tv-not-open")
++        tv.open()
++        find("Remote for the right key", 45)
++        d(description="Back").click()
++        time.sleep(1.5)
++        d.press("back")
++        time.sleep(1)
++        # The hold menu on the home screen, and Settings
++        d(className="android.widget.FrameLayout", clickable=True)[0].long_click()
++        find("Go to the title page")
++        d.press("back")
++        time.sleep(1)
++        tap("Settings")
++        time.sleep(1)
++        group("Accounts")
++        scroll_to(name)
++        find("Lounge TV", 5)
++        tap(name)
++        fits()
++        shot("tv-settings")
++        tap("Lounge TV")
++        tap("Forget this TV")
++        find("Connect to a TV", 10)
++        d.press("back")
++        time.sleep(1)
++        go_home()
++    finally:
++        tv.close()
++
++
+ def search():
+     tap("Search")
+     d(className="android.widget.EditText").set_text("Zqxv")
+@@ -614,7 +729,7 @@ def back_online():
+     sh(f"sed -i 's#{key}##' {f}")
+ 
+ 
+-for f in (welcome, settings, home_server, theme, pin, home, held_poster, title_page, search, turned,
++for f in (welcome, settings, home_server, theme, pin, home, held_poster, title_page, play_on_tv, search, turned,
+           player, play_controls, double_tap, skip_and_undo, menu, back_out,
+           offline_setup, offline_play, back_online, kids_timer):
+     step(f)
+diff --git a/.github/tv/check_fromphone.py b/.github/tv/check_fromphone.py
+new file mode 100644
+index 0000000..f00d451
+--- /dev/null
++++ b/.github/tv/check_fromphone.py
+@@ -0,0 +1,171 @@
++"""Play on TV: this computer takes the part of a phone that starts things in Leapframe on the simulated TV."""
++import json
++import subprocess
++import time
++import urllib.parse
++import urllib.request
++
++from tv import APP, Failed, check, sh
++
++DONE = {"welcomeSeen": True, "tipsSeen": 999}
++SERVER = {"jf.url": "http://10.0.2.2:8096", "jf.token": "token", "jf.user": "user1", "jf.userName": "tester",
++          "jf.serverName": "Test Server", "jf.kind": "jellyfin"}
++KID = {"id": "tt0012349", "type": "movie", "name": "The Kid", "s": 0, "e": 0, "video": "tt0012349"}
++key = ""
++
++
++def ask(path, header=True, **q):
++    r = urllib.request.Request(f"http://127.0.0.1:18765{path}?{urllib.parse.urlencode(q)}")
++    if header:
++        r.add_header("X-Leapframe", "1")
++    if key:
++        r.add_header("X-Leapframe-Key", key)
++    with urllib.request.urlopen(r, timeout=8) as f:
++        return json.loads(f.read())
++
++
++def listening():
++    try:
++        return ask("/tv/hello").get("app") == "leapframe"
++    except OSError:
++        return False
++
++
++def let_in(tv):
++    """The home screen, and a phone let in by the code the TV shows."""
++    global key
++    key = ""
++    tv.reset(**DONE, **SERVER, authKey="auth-addon")
++    tv.home()
++    tv.wait("New films", timeout=30, why="the home screen's rows didn't load")
++    subprocess.run(["adb", "forward", "tcp:18765", "tcp:8765"], check=True, capture_output=True)
++    if not listening():
++        raise Failed("the TV doesn't answer from its home screen")
++    if ask("/tv/play", **KID).get("error") != "unpaired":
++        raise Failed("a phone that hasn't been let in could play something")
++    ask("/tv/pair", name="Test phone")
++    tv.wait("Let .Test phone. play things here", why="the TV didn't show a code")
++    code = tv.wait(r"^\d{4}$")
++    tv.picture("code for the phone")
++    if ask("/tv/pair", code="0000" if code != "0000" else "1111").get("error") != "wrong":
++        raise Failed("a wrong code wasn't refused")
++    key = ask("/tv/pair", code=code)["key"]
++    tv.wait_gone(r"^\d{4}$", why="the code stayed on screen")
++
++
++def until_playing(tv, timeout=40):
++    end = time.time() + timeout
++    while time.time() < end:
++        s = ask("/tv/status")
++        if s["state"] == "playing":
++            return
++        if s["state"] == "failed":
++            raise Failed(f"the TV said: {s['text']}")
++        time.sleep(0.5)
++    raise Failed(f"it never started (state {s}; on screen: {tv.summary()})")
++
++
++@check("Play on TV: a phone is let in with a code, and starts a film where it left off")
++def film(tv):
++    let_in(tv)
++    if ask("/tv/hello", header=False):
++        raise Failed("a web page could talk to the TV")
++    if ask("/tv/play", at=120_000, **KID).get("ok") is not True:
++        raise Failed("the TV wouldn't play it")
++    until_playing(tv)
++    tv.expect_moving()
++    tv.expect_position(115, 200, "it didn't start where the phone left off", timeout=20)
++    tv.picture("the film the phone started")
++    page = urllib.request.urlopen(f"http://127.0.0.1:18765/?t={key}", timeout=8).read().decode()
++    if "Leapframe remote" not in page:
++        raise Failed("the phone's remote page didn't open")
++    urllib.request.urlopen(f"http://127.0.0.1:18765/api/cmd?t={key}&c=playpause", timeout=8).read()
++    time.sleep(1.5)
++    if tv.session()[0] != 2:
++        raise Failed("the phone couldn't pause it")
++
++
++@check("Play on TV: over something already playing, and Back goes home")
++def over_another(tv):
++    let_in(tv)
++    ask("/tv/play", at=0, src="server", kind="jellyfin", server="Test Server", id="film1", name="Zqxv Garden")
++    until_playing(tv)
++    tv.expect_moving()
++    ask("/tv/play", at=0, **KID)
++    until_playing(tv)
++    tv.expect_moving()
++    time.sleep(2)
++    tv.press("back", gap=3)
++    if tv.seen("New films") is None:
++        raise Failed(f"Back from the new film didn't go home (on screen: {tv.summary()})")
++
++
++@check("Play on TV: a menu open on the TV doesn't get in the way")
++def over_menu(tv):
++    let_in(tv)
++    tv.settings()
++    tv.choose("Play on TV")
++    tv.wait("Test phone")
++    tv.picture("Play on TV in the TV's settings")
++    ask("/tv/play", at=0, **KID)
++    until_playing(tv)
++    tv.expect_moving()
++    tv.press("playpause", gap=1.5)
++    if tv.session()[0] != 2:
++        raise Failed("the TV's own remote didn't work in the video")
++    tv.press("back", gap=3)
++    tv.wait("^This Fire TV$", why="Back didn't return to Settings")
++
++
++@check("Play on TV: says why when it can't, and stops when taken away")
++def cannot(tv):
++    global key
++    let_in(tv)
++    ask("/tv/play", id="tt0000001", type="movie", name="Carmencita", s=0, e=0, at=0)
++    end = time.time() + 30
++    while (s := ask("/tv/status"))["state"] == "finding" and time.time() < end:
++        time.sleep(0.5)
++    if s["state"] != "failed" or "None of your add-ons had" not in s["text"]:
++        raise Failed(f"it didn't say why: {s}")
++    ask("/tv/play", at=0, src="server", kind="jellyfin", server="Another Server", id="film1", name="x")
++    time.sleep(1)
++    if "Another Server" not in ask("/tv/status")["text"]:
++        raise Failed("it didn't say it's on a different home server")
++    tv.settings()
++    tv.choose("Play on TV", "Test phone")
++    tv.button("Stop it")
++    if ask("/tv/play", **KID).get("error") != "unpaired":
++        raise Failed("the phone could still play after being taken off the list")
++    tv.go_to("Let phones and tablets")
++    tv.press("ok", gap=1)
++    if listening():
++        raise Failed("it still answered once switched off")
++    tv.press("ok", gap=1)
++    if not listening():
++        raise Failed("it didn't answer once switched on again")
++    tv.press("home", gap=4)
++    if listening():
++        raise Failed("it still answers with Leapframe closed")
++
++
++@check("Play on TV: with the screensaver on, it starts after a press on the remote")
++def screensaver(tv):
++    let_in(tv)
++    sh("settings put secure screensaver_enabled 1")
++    sh("am start -n com.android.systemui/.Somnambulator")
++    time.sleep(5)
++    if "mWakefulness=Dreaming" not in sh("dumpsys power"):
++        raise RuntimeError("this simulated TV has no screensaver to try")
++    said = ask("/tv/play", at=0, **KID)
++    if said.get("error") == "asleep":
++        time.sleep(2)
++        if "mWakefulness=Dreaming" in sh("dumpsys power"):
++            tv.press("up", gap=2)
++        else:
++            tv.note("The phone ended the screensaver by itself")
++        said = ask("/tv/play", at=0, **KID)
++    if not said.get("ok"):
++        raise Failed(f"the TV wouldn't play it: {said}")
++    until_playing(tv)
++    tv.expect_moving()
++    tv.picture("the film after the screensaver")
+diff --git a/.github/tv/server.py b/.github/tv/server.py
+index 2879884..3fc6d5b 100644
+--- a/.github/tv/server.py
++++ b/.github/tv/server.py
+@@ -189,7 +189,10 @@ class Handler(BaseHTTPRequestHandler):
+         if call == "getUser":
+             return self.reply({"result": {"email": "tester@example.com"}})
+         if call == "addonCollectionGet":
+-            return self.reply({"result": {"addons": []}})
++            # Only for the account that says so: an add-on with one film (a real one, so it has a page and artwork)
++            addon = {"transportUrl": "http://10.0.2.2:8096/addon/manifest.json", "manifest": {
++                "id": "test.addon", "name": "Test add-on", "types": ["movie", "series"], "resources": ["stream"], "idPrefixes": ["tt"], "catalogs": []}}
++            return self.reply({"result": {"addons": [addon] if body.get("authKey") == "auth-addon" else []}})
+         if call == "datastorePut":
+             with lock:
+                 kept.update({c["_id"]: c for c in body.get("changes", [])})
+@@ -202,6 +205,9 @@ class Handler(BaseHTTPRequestHandler):
+ 
+     def jellyfin(self, path, q, body):
+         items, data = state["items"], state["data"]
++        if path.startswith("/addon/stream/"):
++            film = path.endswith("/movie/tt0012349.json")
++            return self.reply({"streams": [{"name": "Test 360p", "title": "The.Kid.1921.360p.mkv", "url": "http://10.0.2.2:8099/episode.mkv?f=episode.mkv"}] if film else []})
+         def lst(l):
+             return self.reply({"Items": [shown(i) for i in l], "TotalRecordCount": len(l)})
+         if path == "/System/Info/Public":
+diff --git a/.github/tv/tv.py b/.github/tv/tv.py
+index bf8162d..e3af5b5 100644
+--- a/.github/tv/tv.py
++++ b/.github/tv/tv.py
+@@ -23,7 +23,7 @@ ARROWS = ("up", "down", "left", "right")
+ IN_SETTINGS = "^This Fire TV$"           # always on the left of the Settings screen, wherever its list is
+ 
+ # Settings is in groups, listed on the left: which one each row is in
+-IN_GROUP = {"Accounts": ("Setup check", "Sign in with your phone", "Sign out", "Home server", "TMDB key", "IntroDB key", "Trakt", "AniList", "Jellyseerr", "Smart home"),
++IN_GROUP = {"Accounts": ("Setup check", "Sign in with your phone", "Sign out", "Home server", "TMDB key", "IntroDB key", "Trakt", "AniList", "Jellyseerr", "Smart home", "Play on TV"),
+             "Home screen & look": ("Home screen rows", "Theme colour", "Backgrounds"),
+             "Profiles & parental controls": ("Profiles", "Parental PIN"),
+             "Backup & data": ("Back up", "Restore", "Locked copy", "Clear my marked"),
+diff --git a/PRIVACY.md b/PRIVACY.md
+index 3501a20..1ea30e6 100644
+--- a/PRIVACY.md
++++ b/PRIVACY.md
+@@ -1,5 +1,5 @@
+ # Privacy policy for Leapframe
+-_Last updated: 22 December 2026_
++_Last updated: 23 December 2026_
+ 
+ Leapframe is a free, open-source video player for Fire TV, Android TV, and Android phones and tablets, made by christophyy95 and the Leapframe contributors. This policy explains what Leapframe keeps, what it sends and to whom. Where it says "your Fire TV", that means whichever device you use Leapframe on.
+ 
+@@ -13,6 +13,7 @@ Leapframe has no servers of its own, so nothing about you is sent to its develop
+ - Sign-ins and keys: the sign-in key Stremio gives Leapframe (never your password), your home server's sign-in token, and your TMDB, IntroDB, Trakt, AniList, Jellyseerr / Overseerr and smart-home details, if you add them.
+ - The parental PIN, kept only as a scrambled code (a hash), never as the PIN itself.
+ - Recent problems: the last 40 things that went wrong, in plain words. It stays on the Fire TV unless you choose to share it.
++- Play on TV, if you use it: a TV keeps the names of the phones and tablets you've let in, and they keep the TV's name and address on your Wi-Fi, each with a private code for the pair. These are never in the Stremio backup or the locked copy, and Settings › Accounts › Play on TV removes them.
+ - Kinds of video that wouldn't play on this device (such as "HEVC 4K"), so other sources are picked. Leapframe doesn't send this anywhere, and it isn't in the Stremio backup or the locked copy.
+ - "How it's doing": daily counts of skips, undone skips, videos with and without skip times, start times, failed streams and crashes, for the last 30 days that you watched something. They're never sent anywhere and aren't in the Stremio backup.
+ Uninstalling Leapframe, or Fire TV Settings › Applications › Leapframe › Clear data, deletes all of it.
+@@ -41,6 +42,7 @@ Leapframe only sends what each feature needs:
+ - Image servers (metahub, TMDB, your server): posters and pictures.
+ - GitHub: a check for updates, and the update download itself.
+ - YouTube: trailers open in the YouTube app, under YouTube's own terms.
++- Play on TV runs on your own Wi-Fi, between your phone or tablet and the TV, and doesn't go through the internet. To find the TV, the phone asks each address on your Wi-Fi whether Leapframe is open there. The TV gets the phone's name, which title to play and the place in it, never a stream link or a sign-in. This isn't encrypted, so someone already on your Wi-Fi with the right tools could see it. The TV then looks the title up as if you'd chosen it there.
+ - Phone remote, Type on your phone and screenshots run on your own Wi-Fi, between your phone and the Fire TV. They don't go through the internet.
+ Each of these services has its own privacy policy, and Leapframe can't control what they do with what they receive.
+ 
+diff --git a/README.md b/README.md
+index 0346082..1aa8034 100644
+--- a/README.md
++++ b/README.md
+@@ -11,7 +11,7 @@ A video player for Fire TV, Android TV, and Android phones and tablets, that Str
+ - **is a whole TV app too**: a home screen with your add-ons' catalogues and ready-made rows, smart search, and your own **Plex, Jellyfin or Emby** server alongside Stremio
+ - **connects to the rest of your setup** if you want: Trakt, AniList, Jellyseerr / Overseerr, trailers and "streaming on" for each title, and a Home Assistant webhook (see *Integrations*)
+ 
+-**Settings** (in the home screen's menu) has groups on the left and the chosen one's settings on the right (one after the other on an upright phone): *Accounts* (Setup check, Stremio, home server, Trakt, AniList, TMDB and IntroDB keys, Jellyseerr / Overseerr, Smart home), *Home screen & look* (rows, theme colour), *Watching offline* (phones and tablets), *Profiles & parental controls*, *Backup & data*, *Updates*, *Help & about* (guide, About & licences, privacy policy, Take a screenshot, Report a problem, Support Leapframe, How it's doing, Recent problems) and *This Fire TV* (how things stand, this week's round-up).
++**Settings** (in the home screen's menu) has groups on the left and the chosen one's settings on the right (one after the other on an upright phone): *Accounts* (Setup check, Stremio, home server, Trakt, AniList, TMDB and IntroDB keys, Jellyseerr / Overseerr, Smart home, Play on TV), *Home screen & look* (rows, theme colour), *Watching offline* (phones and tablets), *Profiles & parental controls*, *Backup & data*, *Updates*, *Help & about* (guide, About & licences, privacy policy, Take a screenshot, Report a problem, Support Leapframe, How it's doing, Recent problems) and *This Fire TV* (how things stand, this week's round-up).
+ 
+ There's a friendlier version of this guide inside the app: **Menu ☰ › Help & info › Guide**, or *Settings* › *Help & about › Guide* on the home screen. Its text is in `app/src/main/assets/guide.md`.
+ 
+@@ -35,10 +35,19 @@ The same APKs install on Android phones and tablets (Android 7.1 or newer): open
+ - **Double-tap** the left or right of the picture to jump back or forward (the step is in *Menu › Controls & look*); further taps jump again.
+ - **Touch replaces the remote**: tap the picture for the controls (with *Back* at the top left and *Menu* at the top right), tap the "Skipped…" message to undo a skip, press and hold a poster for its options, use − / + / Keep / Cancel for subtitle timing, audio sync and picture size, and hold the screen for 5 seconds to end the kids timer's lock.
+ - **Signing in** opens the web page with the code copied, instead of showing a QR code.
++- **Play on TV**: a button on title pages (and in the options of films and Continue watching posters) starts the title in Leapframe on a TV on the same Wi-Fi, from the same place, then opens the TV's phone remote inside the app. *Menu › Phone remote & watch together › Watch this on the TV* moves what's playing. See *Play on TV* below.
+ - **Videos on this device** (*Settings › Watching offline*): choose a folder with Android's own folder screen (no storage permission) and its films and episodes get a home screen row that works with no internet. Titles come from the file names; artwork, descriptions, skip times and age ratings are saved while online (`OnDevice.kt`, in the app's no-backup folder). Watching done offline is kept (`CatchUp.kt`) and sent to Stremio, Trakt, AniList or the home server later, unless something newer was watched since.
+ - **Left out**, because they only make sense with a TV or remote: screen edge margin, frame rate matching, *Type on your phone*, and what the remote's buttons do.
+ 
+-A TV isn't affected: everything touch-only is in `Touch.kt` and `PlayerTouch.kt`. It's tested on two simulated phones (Android 10 and 15) and a simulated tablet (Android 11), and is in use on one real tablet. It hasn't been tried on a real phone yet, nor with Stremio's own phone app handing over a video.
++### Play on TV
++
++While Leapframe is open on a TV, the small web server behind the phone remote (port 8765) listens on every screen, not only in the player. A phone finds it by asking each address on its /24 network, as many routers block mDNS and broadcasts. It's let in once with a 4-digit code shown on the TV (3 minutes, 5 tries), and then has a key of its own, listed in *Settings › Accounts › Play on TV* on the TV. That page also turns it off.
++
++The phone sends the title's ID, the episode and the place in it, never a stream link: the TV asks its own add-ons, so the source suits the TV. Its profile, age limit, PIN and kids timer apply, and the phone's own age limit is checked before sending. Home server titles need the TV to be signed in to the same server. Requests need a header that web pages can't add, so a website can't reach the TV through a browser. It's plain HTTP inside the home network.
++
++**Limits**: Android doesn't let a closed app open itself, so Leapframe has to be open on the TV. The phone keeps trying for 3 minutes, and it starts as soon as Leapframe is opened. The same goes for the TV's screensaver: Android won't let an app open anything behind it, so the phone asks for a press on the TV's remote and then carries on. Each end is tested on simulated devices, but it has not been tried between a real phone and a real Fire TV yet.
++
++Apart from Play on TV, a TV isn't affected: everything touch-only is in `Touch.kt` and `PlayerTouch.kt`. It's tested on two simulated phones (Android 10 and 15) and a simulated tablet (Android 11), and is in use on one real tablet. It hasn't been tried on a real phone yet, nor with Stremio's own phone app handing over a video.
+ 
+ ## Updates
+ 
+@@ -360,6 +369,8 @@ Project layout (`app/src/main/java/com/skipper/player/`):
+ | `IntroDb.kt` | sends your skip fixes to IntroDB |
+ | `HeadStart.kt` | downloads the start of the next episode for instant starts |
+ | `RemoteServer.kt` | the phone remote page |
++| `TvReceiver.kt`, `LeapframeApp.kt` | Play on TV, on the TV: letting phones in, and playing what they ask for |
++| `TvLink.kt`, `PlayOnTv.kt` | Play on TV, on the phone: finding the TV, sending to it, and its screens |
+ | `Together.kt` | watch together |
+ | `Qr.kt` | QR codes |
+ | `SkipStore.kt` | saved times and settings, backup export/import |
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index bf83b41..d13598a 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -4,6 +4,8 @@
+     <uses-permission android:name="android.permission.INTERNET" />
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
++    <!-- Play on TV: asks for the TV's screensaver to end when a phone starts something -->
++    <uses-permission android:name="android.permission.WAKE_LOCK" />
+ 
+     <uses-feature android:name="android.software.leanback" android:required="false" />
+     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+@@ -29,6 +31,7 @@
+     </queries>
+ 
+     <application
++        android:name=".LeapframeApp"
+         android:allowBackup="false"
+         android:banner="@drawable/banner"
+         android:icon="@drawable/ic_launcher"
+@@ -50,6 +53,8 @@
+         <activity android:name=".SearchActivity" android:exported="false" android:windowSoftInputMode="stateVisible|adjustNothing" />
+         <activity android:name=".DetailsActivity" android:exported="false" />
+         <activity android:name=".JellyfinDetailsActivity" android:exported="false" />
++        <!-- The TV's remote, on a phone or tablet -->
++        <activity android:name=".TvRemoteActivity" android:exported="false" />
+ 
+         <!-- Settings, accounts, backup and help (Settings on the home screen) -->
+         <activity
+diff --git a/app/src/main/assets/guide.md b/app/src/main/assets/guide.md
+index 30da196..5f72cfb 100644
+--- a/app/src/main/assets/guide.md
++++ b/app/src/main/assets/guide.md
+@@ -32,6 +32,15 @@ Phone and tablet support is new. If something doesn't fit or won't respond, plea
+ - **Subtitle timing, audio sync and picture size**: tap **−** and **+** (hold to go faster), then **Keep** or **Cancel**.
+ - **While paused**, tap the **More like this** line to see similar titles.
+ - **Kids timer**: when time's up, a grown-up presses and holds the screen for 5 seconds.
++## Play on TV
++Find something on your phone or tablet, tap once, and it starts in Leapframe on your TV, from where you left off.
++- **The first time**: open Leapframe on the TV. On the phone, open a film or series and tap **Play on TV**. The TV shows a 4-digit code: type it on the phone. You only do this once for each phone.
++- **After that**, one tap on **Play on TV** is enough, and the phone turns into the remote. **Back** on the phone returns to browsing while the TV carries on.
++- **Leapframe has to be open on the TV**, on any of its screens. If it isn't, the phone says so and waits: open Leapframe and it starts by itself. If the TV's screensaver is on, press any button on its remote.
++- **Another episode**: press and hold it in the row on its page, or open **Episodes** and turn on **Play the one I pick on the TV**. Posters you press and hold on the home screen have **Play on TV** too, for films and for anything in Continue watching.
++- **Already watching on the phone?** **Menu › Phone remote & watch together › Watch this on the TV** carries on there from the same place.
++- **The TV finds its own stream**, with its own Stremio sign-in and the profile in use there, so you get a source that suits the TV. Its age limit, PIN and kids timer still apply. Videos kept on the phone itself can't be sent.
++- **Both need the same Wi-Fi**, not a guest network or mobile data. The remote, TVs you've connected and a way to forget them are in **Settings › Accounts › Play on TV**. On the TV, the same place lists the phones let in, and can turn this off.
+ ## Watching with no internet
+ Leapframe can play films and shows you keep on the phone or tablet, with their artwork, skip times and your place in them, and no connection.
+ - **To set it up**, put your videos in a folder such as **Movies**, then choose that folder in **Settings › Watching offline**. They get their own row on the home screen, **On this device**. Android won't offer its main Download folder, but a folder on an SD card is fine. Leapframe can only see the folders you choose, and never changes or deletes what's in them.
+@@ -218,6 +227,7 @@ All optional, in **Settings › Accounts** (trailers and where to watch just nee
+ - **Nothing skips**: **Menu ☰ › Help & info › What was detected** shows which show it recognised and what the databases had. Popular shows are well covered; niche or dubbed ones may not be, so mark the intro once and the rest of the show will use it.
+ - **"App not installed" when updating**: uninstall Leapframe and install it again with the Downloader app at **is.gd/leapframe**. Your settings come back from your Stremio backup.
+ - **Continue Watching looks out of date**: close and reopen Stremio.
++- **Play on TV can't find the TV**: open Leapframe on the TV and leave it open, update it there too, and check that both are on the same Wi-Fi. Some routers have a setting that keeps devices apart (often called *AP isolation* or *client isolation*); it has to be off.
+ - **Phone remote won't load**: make sure the phone is on the same Wi-Fi as the Fire TV, not mobile data or a guest network.
+ 
+ # Privacy and safety
+diff --git a/app/src/main/assets/privacy.md b/app/src/main/assets/privacy.md
+index 5782337..ab42852 100644
+--- a/app/src/main/assets/privacy.md
++++ b/app/src/main/assets/privacy.md
+@@ -1,5 +1,5 @@
+ Privacy policy for Leapframe
+-Last updated: 22 December 2026
++Last updated: 23 December 2026
+ 
+ Leapframe is a free, open-source video player for Fire TV, Android TV, and Android phones and tablets, made by christophyy95 and the Leapframe contributors. This policy explains what Leapframe keeps, what it sends and to whom. Where it says "your Fire TV", that means whichever device you use Leapframe on.
+ 
+@@ -13,6 +13,7 @@ WHAT LEAPFRAME KEEPS ON YOUR FIRE TV
+ • Sign-ins and keys: the sign-in key Stremio gives Leapframe (never your password), your home server's sign-in token, and your TMDB, IntroDB, Trakt, AniList, Jellyseerr / Overseerr and smart-home details, if you add them.
+ • The parental PIN, kept only as a scrambled code (a hash), never as the PIN itself.
+ • Recent problems: the last 40 things that went wrong, in plain words. It stays on the Fire TV unless you choose to share it.
++• Play on TV, if you use it: a TV keeps the names of the phones and tablets you've let in, and they keep the TV's name and address on your Wi-Fi, each with a private code for the pair. These are never in the Stremio backup or the locked copy, and Settings › Accounts › Play on TV removes them.
+ • Kinds of video that wouldn't play on this device (such as "HEVC 4K"), so other sources are picked. Leapframe doesn't send this anywhere, and it isn't in the Stremio backup or the locked copy.
+ • "How it's doing": daily counts of skips, undone skips, videos with and without skip times, start times, failed streams and crashes, for the last 30 days that you watched something. They're never sent anywhere and aren't in the Stremio backup.
+ Uninstalling Leapframe, or Fire TV Settings › Applications › Leapframe › Clear data, deletes all of it.
+@@ -41,6 +42,7 @@ Leapframe only sends what each feature needs:
+ • Image servers (metahub, TMDB, your server): posters and pictures.
+ • GitHub: a check for updates, and the update download itself.
+ • YouTube: trailers open in the YouTube app, under YouTube's own terms.
++• Play on TV runs on your own Wi-Fi, between your phone or tablet and the TV, and doesn't go through the internet. To find the TV, the phone asks each address on your Wi-Fi whether Leapframe is open there. The TV gets the phone's name, which title to play and the place in it, never a stream link or a sign-in. This isn't encrypted, so someone already on your Wi-Fi with the right tools could see it. The TV then looks the title up as if you'd chosen it there.
+ • Phone remote, Type on your phone and screenshots run on your own Wi-Fi, between your phone and the Fire TV. They don't go through the internet.
+ Each of these services has its own privacy policy, and Leapframe can't control what they do with what they receive.
+ 
+diff --git a/app/src/main/java/com/skipper/player/BrowseActivity.kt b/app/src/main/java/com/skipper/player/BrowseActivity.kt
+index eeb62f3..1b8b45b 100644
+--- a/app/src/main/java/com/skipper/player/BrowseActivity.kt
++++ b/app/src/main/java/com/skipper/player/BrowseActivity.kt
+@@ -460,6 +460,14 @@ class BrowseActivity : Activity() {
+             else open(m)
+         }
+         val jf = Jellyfin.session(store)
++        // A series with no episode under way is started from its own page, which knows which one is next
++        val forTv = if (!Touch.on(this)) null else when {
++            jfItem != null -> if (jf != null && (jfItem.kind == "Movie" || jfItem.kind == "Episode")) PlayOnTv.fromServer(jf, jfItem, null) else null
++            resume != null -> PlayOnTv.title(resume.imdb, resume.name, resume.season, resume.episode, resume.offsetMs)
++            m.type == "movie" && !m.id.startsWith("jf:") -> PlayOnTv.title(m.id, m.name, 0, 0, 0)
++            else -> null
++        }
++        forTv?.let { rows += Sheet.Row(PlayOnTv.LABEL) { PlayOnTv.send(this, store, it) } }
+         if (jfItem != null && jf != null) {
+             rows += Sheet.Row(if (jfItem.played) "Mark as not watched" else "Mark as watched", detail = "On your Jellyfin server") {
+                 bg {
+diff --git a/app/src/main/java/com/skipper/player/DetailsActivity.kt b/app/src/main/java/com/skipper/player/DetailsActivity.kt
+index 6f6c246..b1df0e5 100644
+--- a/app/src/main/java/com/skipper/player/DetailsActivity.kt
++++ b/app/src/main/java/com/skipper/player/DetailsActivity.kt
+@@ -51,6 +51,7 @@ class DetailsActivity : Activity() {
+         page.title.text = name
+         Images.load(backdropUrl, page.backdrop, resources.displayMetrics.widthPixels / 2, keep = true)
+         playButton = page.button(if (series) "▶  Play S1 E1" else "▶  Play", main = true) { play() }
++        if (Touch.on(this)) page.button(PlayOnTv.LABEL) { toTv(target.first, target.second, target.third) }
+         if (series) page.button("Episodes") { showSeasons() }
+         page.button("Other sources") { showSources() }
+         libraryButton = page.button("＋  My library") { toggleLibrary() }
+@@ -270,6 +271,13 @@ class DetailsActivity : Activity() {
+         else Launch.playById(this, store, type, videoIdFor(season, episode), if (series) "$name S${season}E$episode" else name, option) { say(it) }
+     }
+ 
++    private fun toTv(season: Int, episode: Int, offset: Long) =
++        PlayOnTv.send(this, store, PlayOnTv.title(id, name, if (series) season else 0, episode, offset, videoIdFor(season, episode)))
++
++    /** In the lists of episodes, on a phone or tablet: the one you pick plays on the TV. */
++    private var onTv = false
++    private fun tvSwitch() = Sheet.Row("Play the one I pick on the TV", toggle = onTv, closes = false) { onTv = !onTv }
++
+     /** Episodes as a non-IMDb add-on (like an anime one) lists them. */
+     private fun addonEpisodes(m: JSONObject?): List<Ep> {
+         val videos = m?.optJSONArray("videos") ?: return emptyList()
+@@ -313,7 +321,14 @@ class DetailsActivity : Activity() {
+             val resume = ep.episode == target.second && target.third > 0
+             Card(MetaItem(ep.videoId, "series", "${ep.episode}. ${ep.title ?: "Episode ${ep.episode}"}", null, null, null, null, ep.overview),
+                 badge = if (ep.videoId in watched) "✓" else null, still = ep.thumbnail ?: backdropUrl,
+-                line = when { resume -> "Resume from ${fmt(target.third)}"; upcoming -> "Out ${day.format(Date(ep.released!!))}"; else -> null }) {
++                line = when { resume -> "Resume from ${fmt(target.third)}"; upcoming -> "Out ${day.format(Date(ep.released!!))}"; else -> null },
++                onHold = if (!Touch.on(this) || upcoming) null else ({
++                    Sheet.list(this, "${ep.episode}. ${ep.title ?: "Episode ${ep.episode}"}", eyebrow = name) {
++                        val at = if (resume) target.third else 0L
++                        listOf(Sheet.Row("Play here") { playEp(ep.season, ep.episode, at) }, Sheet.Row(PlayOnTv.LABEL) { toTv(ep.season, ep.episode, at) })
++                    }
++                    Unit
++                })) {
+                 if (upcoming) say("That episode is out on ${day.format(Date(ep.released!!))}")
+                 else playEp(ep.season, ep.episode, if (resume) target.third else 0L)
+             }
+@@ -339,7 +354,7 @@ class DetailsActivity : Activity() {
+         val start = eps.indexOfFirst { it.season == target.first && it.episode == target.second }.coerceAtLeast(0)
+         val day = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+         Sheet.list(this, "Season $season", name, eyebrow = "Episodes", startAt = start) {
+-            eps.map { ep ->
++            (if (Touch.on(this)) listOf(tvSwitch()) else emptyList()) + eps.map { ep ->
+                 val upcoming = ep.released != null && ep.released > System.currentTimeMillis()
+                 val seen = ep.videoId in watched
+                 val resume = ep.season == target.first && ep.episode == target.second && target.third > 0
+@@ -350,7 +365,8 @@ class DetailsActivity : Activity() {
+                     image = ep.thumbnail,
+                     enabled = !upcoming,
+                 ) {
+-                    playEp(ep.season, ep.episode, if (resume) target.third else 0L)
++                    val at = if (resume) target.third else 0L
++                    if (onTv) toTv(ep.season, ep.episode, at) else playEp(ep.season, ep.episode, at)
+                 }
+             }
+         }
+diff --git a/app/src/main/java/com/skipper/player/JellyfinDetailsActivity.kt b/app/src/main/java/com/skipper/player/JellyfinDetailsActivity.kt
+index cb56cf2..e83e248 100644
+--- a/app/src/main/java/com/skipper/player/JellyfinDetailsActivity.kt
++++ b/app/src/main/java/com/skipper/player/JellyfinDetailsActivity.kt
+@@ -34,6 +34,7 @@ class JellyfinDetailsActivity : Activity() {
+         page = TitlePage(this, s.serverName)
+         page.title.text = "Loading…"
+         playButton = page.button("▶  Play", main = true) { play() }
++        if (Touch.on(this)) page.button(PlayOnTv.LABEL) { play(onTv = true) }
+         episodesButton = page.button("Episodes") { showSeasons() }.apply { visibility = View.GONE }
+         watchedButton = page.button("Mark as watched") { toggleWatched() }
+         seasonShelf = page.Shelf(wide = true) { say(null) }
+@@ -97,14 +98,18 @@ class JellyfinDetailsActivity : Activity() {
+     }
+ 
+     /** Series need the IMDb ID of the series (not the episode) for skip times; Jellyfin has it on the series. */
+-    private fun play() {
++    private fun play(onTv: Boolean = false) {
+         val it = item ?: return
+-        if (it.kind == "Series") {
+-            val ep = next ?: return say("No episodes found")
+-            Jellyfin.play(this, s, ep, seriesImdb = it.imdb)
+-        } else Jellyfin.play(this, s, it)
++        val what = if (it.kind == "Series") next ?: return say("No episodes found") else it
++        play(what, it.imdb.takeIf { _ -> what !== it }, onTv)
+     }
+ 
++    private fun play(what: Jellyfin.Item, seriesImdb: String?, onTv: Boolean) =
++        if (onTv) PlayOnTv.send(this, store, PlayOnTv.fromServer(s, what, seriesImdb)) else Jellyfin.play(this, s, what, seriesImdb = seriesImdb)
++
++    /** In the list of episodes, on a phone or tablet: the one you pick plays on the TV. */
++    private var onTv = false
++
+     private fun toggleWatched() {
+         val it = item ?: return
+         bg {
+@@ -118,7 +123,13 @@ class JellyfinDetailsActivity : Activity() {
+         seasonShelf.show("Season ${next?.season ?: 1}", eps.map { ep ->
+             Card(ep.meta().copy(name = "${ep.episode}. ${ep.name}"), badge = if (ep.played) "✓" else null,
+                 progress = ep.percent?.takeIf { p -> !ep.played && p in 0.01f..0.97f }, still = ep.still,
+-                line = if (ep.played) null else BrowseUi.left(ep.positionMs, ep.runtimeMs)) { Jellyfin.play(this, s, ep, seriesImdb = series.imdb) }
++                line = if (ep.played) null else BrowseUi.left(ep.positionMs, ep.runtimeMs),
++                onHold = if (!Touch.on(this)) null else ({
++                    Sheet.list(this, "${ep.episode}. ${ep.name}", eyebrow = series.name) {
++                        listOf(Sheet.Row("Play here") { play(ep, series.imdb, false) }, Sheet.Row(PlayOnTv.LABEL) { play(ep, series.imdb, true) })
++                    }
++                    Unit
++                })) { Jellyfin.play(this, s, ep, seriesImdb = series.imdb) }
+         }, at = eps.indexOfFirst { it.id == next?.id }.coerceAtLeast(0))
+     }
+ 
+@@ -145,11 +156,11 @@ class JellyfinDetailsActivity : Activity() {
+             runOnUiThread {
+                 val start = eps.indexOfFirst { it.id == next?.id }.coerceAtLeast(0)
+                 Sheet.list(this, season.name, series.name, eyebrow = "Episodes", startAt = start) {
+-                    eps.map { ep ->
++                    (if (Touch.on(this)) listOf(Sheet.Row("Play the one I pick on the TV", toggle = onTv, closes = false) { onTv = !onTv }) else emptyList()) + eps.map { ep ->
+                         Sheet.Row("${ep.episode}.  ${ep.name}",
+                             value = when { ep.played -> "✓"; ep.positionMs > 0 -> "Resume"; else -> null },
+                             detail = ep.overview?.take(110), image = ep.still) {
+-                            Jellyfin.play(this, s, ep, seriesImdb = series.imdb)
++                            play(ep, series.imdb, onTv)
+                         }
+                     }
+                 }
+diff --git a/app/src/main/java/com/skipper/player/Launch.kt b/app/src/main/java/com/skipper/player/Launch.kt
+index 2b87e1e..de3629c 100644
+--- a/app/src/main/java/com/skipper/player/Launch.kt
++++ b/app/src/main/java/com/skipper/player/Launch.kt
+@@ -6,33 +6,39 @@ import android.net.Uri
+ 
+ /** Plays a film or episode straight from Leapframe, using your Stremio add-ons. */
+ object Launch {
++    const val FINDING = "Finding the best stream…"
++
++    /** Someone asked for this from a phone: whether they still want it once a stream is found, and who to tell if it can't be played. */
++    class Ask(val wanted: () -> Boolean, val failed: (String) -> Unit)
++
+     /** Finds the best stream (or uses [option]) and opens the player. [status] shows progress; null clears it. */
+     fun play(
+         a: Activity, store: SkipStore, imdb: String, name: String, season: Int, episode: Int, offsetMs: Long,
+-        option: StreamOption? = null, status: (String?) -> Unit,
++        option: StreamOption? = null, ask: Ask? = null, status: (String?) -> Unit,
+     ) {
+         val auth = store.authKey ?: return status("Sign in to Stremio first: Settings › Accounts")
+         if (option != null) { start(a, option.url, imdb, name, season, episode, offsetMs); return }
+         val label = name + if (season > 0) " S${season}E$episode" else ""
+-        findBest(a, store, auth, if (season > 0) "series" else "movie", Stremio.videoIdOf(imdb, season, episode), label, status,
+-            retry = { play(a, store, imdb, name, season, episode, offsetMs, null, status) }) {
++        findBest(a, store, auth, if (season > 0) "series" else "movie", Stremio.videoIdOf(imdb, season, episode), label, ask, status,
++            retry = { play(a, store, imdb, name, season, episode, offsetMs, status = status) }) {
+             start(a, it.url, imdb, name, season, episode, offsetMs)
+         }
+     }
+ 
+     /** Asks the add-ons for the best stream; if they can't be asked, says why and offers to put it right. */
+     private fun findBest(
+-        a: Activity, store: SkipStore, auth: String, type: String, videoId: String, label: String,
++        a: Activity, store: SkipStore, auth: String, type: String, videoId: String, label: String, ask: Ask?,
+         status: (String?) -> Unit, retry: () -> Unit, found: (StreamOption) -> Unit,
+     ) {
+-        status("Finding the best stream…")
++        status(FINDING)
+         Thread {
+             val result = try { Result.success(Stremio.findStreamsShared(auth, type, videoId).firstOrNull()) } catch (e: Exception) { Result.failure(e) }
+             a.runOnUiThread {
++                if (ask?.wanted?.invoke() == false) return@runOnUiThread
+                 val problem = result.exceptionOrNull()
+                 val best = result.getOrNull()
+                 when {
+-                    problem != null -> { status(null); Trouble.show(a, store, label, Trouble.of(problem), retry) }
++                    problem != null -> { status(null); ask?.failed?.invoke(Trouble.line(Trouble.of(problem))); Trouble.show(a, store, label, Trouble.of(problem), retry) }
+                     best == null -> status("None of your add-ons had $label.")
+                     else -> { status(null); found(best) }
+                 }
+@@ -41,13 +47,13 @@ object Launch {
+     }
+ 
+     /** Plays a title that has no IMDb ID (anime and the like), straight from its video ID. */
+-    fun playById(a: Activity, store: SkipStore, type: String, videoId: String, title: String, option: StreamOption? = null, status: (String?) -> Unit) {
++    fun playById(a: Activity, store: SkipStore, type: String, videoId: String, title: String, option: StreamOption? = null, ask: Ask? = null, status: (String?) -> Unit) {
+         val auth = store.authKey ?: return status("Sign in to Stremio first: Settings › Accounts")
+         fun go(url: String) = a.startActivity(Intent(a, PlayerActivity::class.java).setData(Uri.parse(url))
+             .putExtra("title", title).putExtra("skipplayer.inside", true))
+         if (option != null) { go(option.url); return }
+-        findBest(a, store, auth, type, videoId, title, status,
+-            retry = { playById(a, store, type, videoId, title, null, status) }) { go(it.url) }
++        findBest(a, store, auth, type, videoId, title, ask, status,
++            retry = { playById(a, store, type, videoId, title, status = status) }) { go(it.url) }
+     }
+ 
+     fun start(a: Activity, url: String, imdb: String, name: String, season: Int, episode: Int, offsetMs: Long) {
+diff --git a/app/src/main/java/com/skipper/player/LeapframeApp.kt b/app/src/main/java/com/skipper/player/LeapframeApp.kt
+new file mode 100644
+index 0000000..578c9b4
+--- /dev/null
++++ b/app/src/main/java/com/skipper/player/LeapframeApp.kt
+@@ -0,0 +1,23 @@
++package com.skipper.player
++
++import android.app.Activity
++import android.app.Application
++import android.os.Bundle
++
++/** The app as a whole: on a TV it says when Leapframe is open, for "Play on TV". A phone or tablet doesn't need it. */
++class LeapframeApp : Application() {
++    override fun onCreate() {
++        super.onCreate()
++        if (Touch.on(this)) return
++        TvReceiver.begin(this)
++        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
++            override fun onActivityStarted(a: Activity) = TvReceiver.shown(a)
++            override fun onActivityStopped(a: Activity) = TvReceiver.hidden(a)
++            override fun onActivityCreated(a: Activity, b: Bundle?) {}
++            override fun onActivityResumed(a: Activity) {}
++            override fun onActivityPaused(a: Activity) {}
++            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
++            override fun onActivityDestroyed(a: Activity) {}
++        })
++    }
++}
+diff --git a/app/src/main/java/com/skipper/player/MainActivity.kt b/app/src/main/java/com/skipper/player/MainActivity.kt
+index 7ad235e..8eeb602 100644
+--- a/app/src/main/java/com/skipper/player/MainActivity.kt
++++ b/app/src/main/java/com/skipper/player/MainActivity.kt
+@@ -324,6 +324,10 @@ class MainActivity : Activity() {
+                     detail = jf?.let { "${it.serverName} · ${it.userName}" } ?: "Optional: your own films and series on the home screen", nav = true) {
+                     JellyfinSetup.show(this, store, { msg -> say(msg) }) { refresh() }
+                 }
++                items += Sheet.Row("Play on TV", value = if (Touch.on(this)) PlayOnTv.summary(this) else TvReceiver.summary(),
++                    detail = if (Touch.on(this)) "Find something here and start it on your TV" else "Start things on this TV from Leapframe on a phone or tablet", nav = true) {
++                    if (Touch.on(this)) PlayOnTv.manage(this, { say(it) }) { refresh() } else TvReceiver.manage(this) { refresh() }
++                }
+                 items += "Keep track of what you watch"
+                 items += Sheet.Row("Trakt", value = if (store.traktAccess != null) "Connected" else if (Trakt.available) "Not connected" else "Not in this build",
+                     detail = "Optional: records what you watch on Trakt; adds your watchlist and up next to the home screen", nav = true) {
+diff --git a/app/src/main/java/com/skipper/player/PlayOnTv.kt b/app/src/main/java/com/skipper/player/PlayOnTv.kt
+new file mode 100644
+index 0000000..61e513f
+--- /dev/null
++++ b/app/src/main/java/com/skipper/player/PlayOnTv.kt
+@@ -0,0 +1,272 @@
++package com.skipper.player
++
++import android.annotation.SuppressLint
++import android.app.Activity
++import android.content.Intent
++import android.os.Bundle
++import android.text.InputType
++import android.view.Gravity
++import android.view.ViewGroup
++import android.widget.LinearLayout
++
++/**
++ * "Play on TV", as you see it on a phone or tablet: one tap on a title and it starts in Leapframe on the TV,
++ * and this becomes the remote. The first time, the TV shows a code to type here.
++ */
++object PlayOnTv {
++    const val LABEL = "Play on TV"
++    /** How long to keep trying while you go and open Leapframe on the TV. */
++    private const val PATIENCE = 3 * 60_000L
++
++    /** What to play: [params] is what the TV is sent. [imdb] is for this phone's own age limit. */
++    class What(val label: String, val movie: Boolean, val imdb: String?, val params: Map<String, String>)
++
++    /** A title from Stremio's catalogues. [videoId]: what add-ons call this episode, for titles with no IMDb ID. */
++    fun title(id: String, name: String, season: Int, episode: Int, atMs: Long, videoId: String = id): What {
++        val movie = season <= 0
++        return What(name + if (movie) "" else " S${season}E$episode", movie, id.takeIf { it.startsWith("tt") }, mapOf("id" to id, "type" to if (movie) "movie" else "series",
++            "name" to name, "s" to "$season", "e" to "$episode", "at" to "$atMs", "video" to videoId))
++    }
++
++    /** Something on your home server. The TV has to be signed in to the same one. */
++    fun fromServer(s: Jellyfin.Session, it: Jellyfin.Item, seriesImdb: String?, atMs: Long = if (it.played) 0 else it.positionMs): What {
++        val imdb = if (it.kind == "Episode") seriesImdb else it.imdb
++        return What(it.label, it.kind != "Episode", imdb, mapOf("src" to "server", "id" to it.id, "name" to it.label, "at" to "$atMs",
++            "kind" to s.kind, "server" to s.serverName) + (seriesImdb?.let { id -> mapOf("imdb" to id) } ?: emptyMap()))
++    }
++
++    /** Plays it on the TV last used, or finds one first. [sent] runs once it's playing there. */
++    fun send(a: Activity, store: SkipStore, what: What, sent: () -> Unit = {}) = allowed(a, store, what) {
++        val tv = TvLink.saved(a).firstOrNull()
++        if (tv == null) add(a) { deliver(a, it, what, sent) } else deliver(a, tv, what, sent)
++    }
++
++    /** This phone's own age limit counts too, or a child could play on the TV what they can't play here. */
++    private fun allowed(a: Activity, store: SkipStore, what: What, go: () -> Unit) {
++        if (store.ageLimit == 0 || !Parental.hasPin(store) || Parental.recentlyUnlocked() || a is PlayerActivity) return go()
++        val key = store.tmdbKey
++        Thread {
++            val r = try { if (what.imdb != null && key != null) Tmdb.ageRating(key, what.imdb, what.movie) else null } catch (e: Exception) { null }
++            a.runOnUiThread {
++                if (r != null && r.age <= store.ageLimit) go()
++                else Parental.ask(a, store, "Grown-ups: type the PIN", if (r != null) "${what.label} is rated ${r.label}, above the age limit (${AgeRating.limitName(store.ageLimit)})."
++                    else "Leapframe couldn't find an age rating for ${what.label}, so a grown-up needs to say it's OK.") { go() }
++            }
++        }.start()
++    }
++
++    // ---------- sending ----------
++
++    private fun note(a: Activity, s: String) = Ui.text(a, 16f, R.color.sp_text).apply { text = s; setLineSpacing(0f, 1.25f); setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 8)) }
++
++    private fun deliver(a: Activity, to: TvLink.Tv, what: What, sent: () -> Unit) {
++        val line = note(a, "Connecting…")
++        val on = Going()
++        val sheet = Sheet.form(a, what.label, null, eyebrow = "Playing on ${to.name}", content = line, buttons = listOf(
++            "Another TV" to { s: Sheet -> s.dismiss(); add(a) { deliver(a, it, what, sent) } },
++            "Cancel" to { s: Sheet -> s.dismiss() },
++        ), onDismiss = { on.stop() })
++        fun ui(block: () -> Unit) = a.runOnUiThread { if (on.going && !a.isDestroyed) block() }
++        fun say(s: String) = ui { line.text = s }
++        fun failed(s: String) = ui {
++            sheet.dismiss()
++            Sheet.message(a, "Couldn't play it on the TV", s, eyebrow = to.name, buttons = listOf("Try again" to { deliver(a, to, what, sent) }, "Close" to {}))
++        }
++        Thread {
++            var tv = to
++            val until = System.currentTimeMillis() + PATIENCE
++            var misses = 0
++            var asked = false
++            while (on.going && !a.isDestroyed) {
++                try {
++                    if (!asked) {
++                        TvLink.ask(tv, "/tv/play", what.params)
++                        asked = true
++                        misses = 0
++                        TvLink.remember(a, tv)
++                        say("Finding the best stream for the TV…")
++                    }
++                    val s = TvLink.ask(tv, "/tv/status")
++                    misses = 0
++                    when (s.optString("state")) {
++                        "playing" -> { ui { on.arrived = true; sheet.dismiss(); sent(); remote(a, tv) }; return@Thread }
++                        "failed" -> { failed(s.optString("text").ifEmpty { "Something went wrong on the TV." }); return@Thread }
++                    }
++                    if (System.currentTimeMillis() > until) { failed("The TV is taking too long to find a stream."); return@Thread }
++                    Thread.sleep(700)
++                } catch (e: Exception) {
++                    if (e is TvLink.Refused && e.why == "unpaired") {
++                        // Taken off the TV's list, or Leapframe was installed again there: ask for a new code
++                        TvLink.forget(a, tv)
++                        ui { sheet.dismiss(); pair(a, tv.copy(key = "")) { deliver(a, it, what, sent) } }
++                        return@Thread
++                    }
++                    if (System.currentTimeMillis() > until) { failed("Leapframe isn't open on ${tv.name}, or this device is on a different Wi-Fi."); return@Thread }
++                    misses++
++                    if (asked && misses < 4) { Thread.sleep(700); continue }   // the Wi-Fi may only have blinked
++                    asked = false
++                    val asleep = e is TvLink.Refused && e.why == "asleep"
++                    say(if (asleep) "The screensaver is on. Press any button on the TV's remote, and this starts by itself."
++                        else "Open Leapframe on ${tv.name}, or press a button on its remote if the screen is off.\n\nThis starts by itself once Leapframe is open there.")
++                    if (!asleep && misses % 5 == 2) TvLink.findAgain(a, tv)?.let { tv = it }
++                    Thread.sleep(1500)
++                }
++            }
++            if (asked && !on.going && !on.arrived) try { TvLink.ask(tv, "/tv/stop") } catch (e: Exception) { }
++        }.start()
++    }
++
++    /** Whether the panel is still open, for the thread working behind it. */
++    private class Going {
++        @Volatile var going = true
++        @Volatile var arrived = false
++        fun stop() { going = false }
++    }
++
++    // ---------- the first time ----------
++
++    /** Finds a TV, gets this phone let in, and carries on with it. */
++    fun add(a: Activity, then: (TvLink.Tv) -> Unit) {
++        val on = Going()
++        val looking = Sheet.form(a, "Looking for your TV…", null, eyebrow = LABEL,
++            content = note(a, "Open Leapframe on the TV, and leave it open. It has to be on the same Wi-Fi as this device."),
++            buttons = listOf("Cancel" to { s: Sheet -> s.dismiss() }), onDismiss = { on.stop() })
++        Thread {
++            // Time to go and open it, if it wasn't
++            val until = System.currentTimeMillis() + 60_000
++            var found = TvLink.find(a)
++            while (on.going && found != null && found.isEmpty() && System.currentTimeMillis() < until) { Thread.sleep(1000); found = TvLink.find(a) }
++            a.runOnUiThread {
++                if (!on.going || a.isDestroyed) return@runOnUiThread
++                looking.dismiss()
++                val tvs = found
++                when {
++                    tvs == null -> Sheet.message(a, "This device isn't on Wi-Fi", "Connect it to the same Wi-Fi as your TV, then try again.", eyebrow = LABEL,
++                        buttons = listOf("Try again" to { add(a, then) }, "Close" to {}))
++                    tvs.isEmpty() -> Sheet.message(a, "No TV found", "Check that:\n\n" +
++                        "Leapframe is open on the TV, and up to date (the TV needs this feature too).\n\n" +
++                        "Both are on the same Wi-Fi, not a guest network or mobile data.\n\n" +
++                        "On the TV, Settings › Accounts › Play on TV is on.", eyebrow = LABEL,
++                        buttons = listOf("Try again" to { add(a, then) }, "Close" to {}))
++                    tvs.size == 1 -> use(a, tvs[0], then)
++                    else -> Sheet.list(a, "Which TV?", eyebrow = LABEL) { tvs.map { tv -> Sheet.Row(tv.name, detail = tv.host, nav = true) { use(a, tv, then) } } }
++                }
++            }
++        }.start()
++    }
++
++    private fun use(a: Activity, tv: TvLink.Tv, then: (TvLink.Tv) -> Unit) {
++        val known = TvLink.saved(a).firstOrNull { it.id == tv.id }
++        if (known == null) pair(a, tv, then) else then(known.copy(host = tv.host, name = tv.name).also { TvLink.remember(a, it) })
++    }
++
++    private fun why(e: Exception, tv: TvLink.Tv) = when ((e as? TvLink.Refused)?.why) {
++        "refused" -> "The TV said no. You can ask again in a minute."
++        "wrong" -> "That isn't the code on the TV. Try again."
++        "expired" -> "That code has run out. Ask for a new one."
++        "asleep" -> "The TV's screensaver is on. Press a button on its remote, then choose New code."
++        "closed" -> "Leapframe isn't open on ${tv.name}."
++        else -> "Couldn't reach ${tv.name}. Is Leapframe still open there?"
++    }
++
++    private fun pair(a: Activity, tv: TvLink.Tv, then: (TvLink.Tv) -> Unit) {
++        val box = Sheet.input(a, "4-digit code", InputType.TYPE_CLASS_NUMBER).apply { filters = arrayOf(android.text.InputFilter.LengthFilter(4)); textSize = 24f }
++        val sheet = Sheet.form(a, "Type the code on your TV", "${tv.name} is showing 4 numbers. You only do this once.", eyebrow = LABEL, content = box, focus = box,
++            buttons = listOf("New code" to { s: Sheet -> s.dismiss(); pair(a, tv, then) }, "Cancel" to { s: Sheet -> s.dismiss() }))
++        fun ask(params: Map<String, String>, done: (org.json.JSONObject) -> Unit) = Thread {
++            val r = try { Result.success(TvLink.ask(tv, "/tv/pair", params)) } catch (e: Exception) { Result.failure(e) }
++            a.runOnUiThread {
++                if (!sheet.isShowing || a.isDestroyed) return@runOnUiThread
++                r.onSuccess(done).onFailure { box.setText(""); sheet.say(why(it as Exception, tv), 20_000) }
++            }
++        }.start()
++        ask(mapOf("name" to TvReceiver.deviceName(a))) {}
++        box.addTextChangedListener(object : android.text.TextWatcher {
++            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, af: Int) {}
++            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
++            override fun afterTextChanged(s: android.text.Editable?) {
++                if (s?.length == 4) ask(mapOf("code" to s.toString())) { j ->
++                    sheet.dismiss()
++                    val mine = tv.copy(id = j.getString("id"), name = j.optString("name").ifEmpty { tv.name }, key = j.getString("key"))
++                    TvLink.remember(a, mine)
++                    then(mine)
++                }
++            }
++        })
++    }
++
++    // ---------- Settings, on the phone ----------
++
++    fun summary(a: Activity): String = TvLink.saved(a).let { if (it.isEmpty()) "Not set up" else if (it.size == 1) it[0].name else "${it.size} TVs" }
++
++    fun manage(a: Activity, say: (String) -> Unit, onDismiss: () -> Unit) {
++        val back = { manage(a, say, onDismiss) }
++        Sheet.list(a, LABEL, eyebrow = "Accounts", onDismiss = onDismiss,
++            subtitle = "Find something here, tap Play on TV on its page, and it starts in Leapframe on your TV. This device then works as the remote.") {
++            TvLink.saved(a).map { tv ->
++                Sheet.Row(tv.name, nav = true) {
++                    Sheet.list(a, tv.name, eyebrow = LABEL, onBack = back) {
++                        listOf(
++                            Sheet.Row("Open the remote", detail = "For what's playing in Leapframe there", nav = true) { remote(a, tv) },
++                            Sheet.Row("Forget this TV", detail = "You'd need a new code from it to play things there again") { TvLink.forget(a, tv); back() },
++                        )
++                    }
++                }
++            } + Sheet.Row(if (TvLink.saved(a).isEmpty()) "Connect to a TV" else "Add another TV", detail = "Open Leapframe on the TV first", nav = true) {
++                add(a) { say("Connected to ${it.name}."); onDismiss() }
++            }
++        }
++    }
++
++    fun remote(a: Activity, tv: TvLink.Tv) {
++        a.startActivity(Intent(a, TvRemoteActivity::class.java).putExtra("id", tv.id))
++    }
++}
++
++/** The TV's own remote page (see [RemoteServer]), inside the app. */
++class TvRemoteActivity : Activity() {
++    private var web: android.webkit.WebView? = null
++
++    @SuppressLint("SetJavaScriptEnabled")
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        Theme.register(this)
++        Touch.showBars(window)
++        val tv = TvLink.saved(this).firstOrNull { it.id == intent.getStringExtra("id") } ?: return finish()
++        val url = "http://${tv.host}:${RemoteServer.PORT}/?t=${tv.key}"
++        val page = try { android.webkit.WebView(this) } catch (e: Exception) {
++            Touch.open(this, url)   // this device has nothing to show web pages in
++            return finish()
++        }
++        page.settings.javaScriptEnabled = true
++        page.settings.allowFileAccess = false
++        page.webViewClient = object : android.webkit.WebViewClient() {
++            override fun shouldOverrideUrlLoading(v: android.webkit.WebView, r: android.webkit.WebResourceRequest) = r.url.host != tv.host
++            override fun onReceivedError(v: android.webkit.WebView, r: android.webkit.WebResourceRequest, e: android.webkit.WebResourceError) {
++                if (!r.isForMainFrame) return
++                android.widget.Toast.makeText(this@TvRemoteActivity, "Leapframe isn't open on ${tv.name}", android.widget.Toast.LENGTH_LONG).show()
++                finish()
++            }
++        }
++        page.setBackgroundColor(Ui.color(this, R.color.sp_bg))
++        web = page
++        val a = this
++        setContentView(LinearLayout(this).apply {
++            orientation = LinearLayout.VERTICAL
++            setBackgroundColor(Ui.color(a, R.color.sp_bg))
++            addView(LinearLayout(a).apply {
++                gravity = Gravity.CENTER_VERTICAL
++                setPadding(Ui.dp(a, 10), Ui.dp(a, 6), Ui.dp(a, 16), Ui.dp(a, 6))
++                addView(Ui.round(a, R.drawable.ic_sp_leave, "Back") { finish() }, LinearLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 44)))
++                addView(Ui.text(a, 17f, R.color.sp_text, "sans-serif-medium").apply { text = tv.name; maxLines = 1; setPadding(Ui.dp(a, 12), 0, 0, 0) })
++            })
++            addView(page, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
++            Touch.keepClear(this)
++        })
++        page.loadUrl(url)
++    }
++
++    override fun onResume() { super.onResume(); web?.onResume() }
++    override fun onPause() { super.onPause(); web?.onPause() }
++    override fun onDestroy() { super.onDestroy(); web?.destroy(); web = null }
++}
+diff --git a/app/src/main/java/com/skipper/player/PlayerMenu.kt b/app/src/main/java/com/skipper/player/PlayerMenu.kt
+index e300234..90fcc24 100644
+--- a/app/src/main/java/com/skipper/player/PlayerMenu.kt
++++ b/app/src/main/java/com/skipper/player/PlayerMenu.kt
+@@ -533,11 +533,29 @@ internal fun PlayerActivity.showFixTimesMenu(startAt: Int, back: () -> Unit) {
+ 
+ internal fun PlayerActivity.showTogetherMenu(back: () -> Unit) {
+     menuPage("Phone remote & watch together", 0, back) { m ->
++        if (Touch.on(this)) m.add("Watch this on the TV  ›", closes = true) { moveToTv() }
+         m.add("Phone remote  ›", closes = true) { showPhoneRemote() }
+         m.add("Watch together" + (Together.code?.let { ": $it" } ?: "") + "  ›", closes = true) { showTogether() }
+     }
+ }
+ 
++/** On a phone or tablet: carries on in Leapframe on the TV, from the same place. */
++private fun PlayerActivity.moveToTv() {
++    val at = player?.currentPosition ?: 0L
++    val ep = info
++    val id = imdbId?.takeIf { it.startsWith("tt") }
++    val server = Jellyfin.session(store)
++    val item = jfItem
++    val what = when {
++        item != null && server != null -> PlayOnTv.What(ep?.label ?: rawTitle ?: "This video", ep?.movie != false, id,
++            mapOf("src" to "server", "id" to item, "name" to (ep?.label ?: ""), "at" to "$at", "kind" to server.kind, "server" to server.serverName) +
++                (if (id != null && ep?.movie == false) mapOf("imdb" to id) else emptyMap()))
++        id != null && ep != null -> PlayOnTv.title(id, ep.showName, if (ep.movie) 0 else ep.season, ep.episode, at)
++        else -> return toast("Leapframe doesn't know which title this is, so the TV can't find it.", 4500)
++    }
++    PlayOnTv.send(this, store, what) { finishWithResult() }   // it plays on here until the TV has started
++}
++
+ internal fun PlayerActivity.showSettingsMenu(startAt: Int, back: () -> Unit) {
+     menuPage("Playback", startAt, back, subtitle = "Autoplay, pausing, the screensaver and the kids timer") { m ->
+         m.add("Play the next episode or film automatically: ${onOff(store.autoNext)}") { store.autoNext = !store.autoNext }
+diff --git a/app/src/main/java/com/skipper/player/RemoteServer.kt b/app/src/main/java/com/skipper/player/RemoteServer.kt
+index 0a4ecf9..ba73e86 100644
+--- a/app/src/main/java/com/skipper/player/RemoteServer.kt
++++ b/app/src/main/java/com/skipper/player/RemoteServer.kt
+@@ -84,10 +84,16 @@ function send(){const v=document.getElementById('q').value;fetch('/api/type?t='+
+ function later(){clearTimeout(t);t=setTimeout(send,700)}
+ </script></body></html>"""
+ 
++    /** Just after closing, the port can take a moment to be free again. */
++    private fun opened(): ServerSocket {
++        repeat(4) { try { return ServerSocket(PORT) } catch (e: java.net.BindException) { Thread.sleep(40) } }
++        return ServerSocket(PORT)
++    }
++
+     @Synchronized
+     fun start() {
+         if (server != null) return
+-        val s = try { ServerSocket(PORT) } catch (e: Exception) { ProblemLog.add("Phone remote couldn't start: ${e.message?.take(80)}"); return }
++        val s = try { opened() } catch (e: Exception) { ProblemLog.add("Phone remote couldn't start: ${e.message?.take(80)}"); return }
+         server = s
+         Thread {
+             while (!s.isClosed) {
+@@ -100,8 +106,17 @@ function later(){clearTimeout(t);t=setTimeout(send,700)}
+         }.apply { isDaemon = true }.start()
+     }
+ 
++    /** On a TV, while Leapframe is open: "Play on TV" listens on every screen, so leaving the player doesn't close it. */
++    @Volatile private var kept = false
++    fun keepOpen(on: Boolean) {
++        if (on == kept) return
++        kept = on
++        if (on) start() else if (handler == null && typer == null) stop()
++    }
++
+     @Synchronized
+     fun stop() {
++        if (kept) return
+         try { server?.close() } catch (e: Exception) { }
+         server = null
+     }
+@@ -124,7 +139,12 @@ function later(){clearTimeout(t);t=setTimeout(send,700)}
+             input.reset()
+             val reader = BufferedReader(InputStreamReader(input))
+             val first = reader.readLine() ?: return
+-            while (true) { val l = reader.readLine() ?: break; if (l.isEmpty()) break }
++            val headers = HashMap<String, String>()
++            while (true) {
++                val l = reader.readLine() ?: break
++                if (l.isEmpty()) break
++                if (headers.size < 60) headers[l.substringBefore(':').trim().lowercase()] = l.substringAfter(':', "").trim()
++            }
+             val target = first.split(' ').getOrNull(1) ?: "/"
+             val path = target.substringBefore('?')
+             val q = target.substringAfter('?', "").split('&').mapNotNull {
+@@ -132,9 +152,12 @@ function later(){clearTimeout(t);t=setTimeout(send,700)}
+                 if (kv.size == 2) kv[0] to URLDecoder.decode(kv[1], "UTF-8") else null
+             }.toMap()
+             val h = handler
++            val key = q["t"]   // the link's own code, or that of a phone let in by "Play on TV"
+             val (type, body: Any) = when {
+-                q["t"] != token -> "text/plain" to "This link has expired. Scan the QR code on the TV again."
+-                path == "/" -> "text/html; charset=utf-8" to PAGE.replace("__TOKEN__", token)
++                path.startsWith("/tv/") -> "application/json" to
++                    ((if (headers.containsKey(TvLink.HEADER.lowercase())) TvReceiver.answer(path, q, headers[TvLink.KEY_HEADER.lowercase()]) else null) ?: "{}")
++                key == null || (key != token && !TvReceiver.knows(key)) -> "text/plain" to "This link has expired. Scan the QR code on the TV again."
++                path == "/" -> "text/html; charset=utf-8" to PAGE.replace("__TOKEN__", key)
+                 path == "/type" -> "text/html; charset=utf-8" to TYPE_PAGE.replace("__TOKEN__", token)
+                 path == "/shots" -> "text/html; charset=utf-8" to shotsPage()
+                 path.startsWith("/shot/") -> {
+@@ -208,7 +231,7 @@ function selAll(){const t=document.getElementById('probs');if(t.style.display!==
+ function c(x,a){fetch('/api/cmd?t='+T+'&c='+x+(a?'&a='+encodeURIComponent(a):''));setTimeout(poll,300)}
+ const seek=document.getElementById('seek');seek.oninput=()=>{dragging=true;document.getElementById('pos').textContent=f(seek.value/1000*dur)};
+ seek.onchange=()=>{c('seek',String(Math.round(seek.value/1000*dur)));dragging=false};
+-async function poll(){try{const s=await (await fetch('/api/state?t='+T)).json();if(s.idle){title.textContent='Nothing playing';sub.textContent='Start something in Stremio';return}
++async function poll(){try{const s=await (await fetch('/api/state?t='+T)).json();if(s.idle){title.textContent='Nothing playing';sub.textContent='Start something on the TV';return}
+ title.textContent=s.title;sub.textContent=s.sub||'';dur=s.dur;pp.textContent=s.playing?'❚❚':'▶';
+ if(!dragging){seek.value=s.dur?s.pos/s.dur*1000:0;pos.textContent=f(s.pos)}document.getElementById('dur').textContent=f(s.dur);ends.textContent=s.ends||'';
+ skipb.style.display=s.skip?'block':'none';skipb.textContent=s.skip||''}catch(e){title.textContent='Reconnecting…'}}
+diff --git a/app/src/main/java/com/skipper/player/Sheet.kt b/app/src/main/java/com/skipper/player/Sheet.kt
+index b2a0612..5ff1966 100644
+--- a/app/src/main/java/com/skipper/player/Sheet.kt
++++ b/app/src/main/java/com/skipper/player/Sheet.kt
+@@ -349,6 +349,12 @@ class Sheet private constructor(private val a: Activity) : Dialog(a, android.R.s
+             try { s.dismiss() } catch (e: Exception) { }
+         }
+ 
++        /**
++         * Closes menus left open on the screens behind [p], a video started from a phone. They'd take its messages
++         * and buttons. Those screens are built again, as after turning a phone round, so none is left half way through a question.
++         */
++        fun closeBehind(p: Activity) = open.map { it.a }.distinct().filter { it !== p }.forEach { closeFor(it); if (it !is PlayerActivity) it.recreate() }
++
+         fun top(): Sheet? = open.lastOrNull { it.isShowing }
+ 
+         /**
+diff --git a/app/src/main/java/com/skipper/player/TvLink.kt b/app/src/main/java/com/skipper/player/TvLink.kt
+new file mode 100644
+index 0000000..ee88862
+--- /dev/null
++++ b/app/src/main/java/com/skipper/player/TvLink.kt
+@@ -0,0 +1,94 @@
++package com.skipper.player
++
++import android.content.Context
++import android.content.SharedPreferences
++import org.json.JSONArray
++import org.json.JSONObject
++import java.io.IOException
++import java.net.HttpURLConnection
++import java.net.URL
++import java.util.concurrent.Callable
++import java.util.concurrent.Executors
++import java.util.concurrent.TimeUnit
++
++/**
++ * The phone's end of "Play on TV": finding a TV with Leapframe open on this Wi-Fi, and asking it things
++ * ([TvReceiver] answers). Everything stays on the home network. Call off the main thread, except [saved] and [forget].
++ */
++object TvLink {
++    /** Says it's the app asking: a web page can't add this, so no website can reach the TV through a browser. */
++    const val HEADER = "X-Leapframe"
++    const val KEY_HEADER = "X-Leapframe-Key"
++
++    /** [key]: what the TV gave this phone when it was let in; empty until then. */
++    data class Tv(val id: String, val name: String, val host: String, val key: String = "")
++
++    /** The TV answered, and said no: "unpaired", "closed", "asleep", "wrong", "expired", "refused" or "busy". */
++    class Refused(val why: String) : IOException("The TV said: $why")
++
++    private fun prefs(c: Context): SharedPreferences = c.applicationContext.getSharedPreferences("tvs", Context.MODE_PRIVATE)
++
++    /** The TVs this phone can play on, the last one used first. Kept on this device only: never in a backup. */
++    fun saved(c: Context): List<Tv> = try {
++        val a = JSONArray(prefs(c).getString("list", "[]"))
++        (0 until a.length()).map { a.getJSONObject(it) }.map { Tv(it.getString("id"), it.getString("name"), it.getString("host"), it.getString("key")) }
++    } catch (e: org.json.JSONException) { emptyList() }
++
++    private fun save(c: Context, l: List<Tv>) {
++        prefs(c).edit().putString("list", JSONArray(l.map { JSONObject().put("id", it.id).put("name", it.name).put("host", it.host).put("key", it.key) }).toString()).apply()
++    }
++
++    /** Adds this TV, or brings it up to date and to the front. */
++    fun remember(c: Context, tv: Tv) = save(c, listOf(tv) + saved(c).filter { it.id != tv.id })
++    fun forget(c: Context, tv: Tv) = save(c, saved(c).filter { it.id != tv.id })
++
++    fun ask(tv: Tv, path: String, params: Map<String, String> = emptyMap(), connectMs: Int = 2000): JSONObject {
++        val query = params.entries.joinToString("&") { "${it.key}=${Http.enc(it.value)}" }
++        val h = URL("http://${tv.host}:${RemoteServer.PORT}$path" + if (query.isEmpty()) "" else "?$query").openConnection() as HttpURLConnection
++        try {
++            h.connectTimeout = connectMs
++            h.readTimeout = 5000
++            h.useCaches = false
++            h.setRequestProperty(HEADER, "1")
++            if (tv.key.isNotEmpty()) h.setRequestProperty(KEY_HEADER, tv.key)
++            val said = h.inputStream.bufferedReader().use { it.readText() }
++            val j = try { JSONObject(said) } catch (e: org.json.JSONException) { throw IOException("That isn't Leapframe") }
++            j.optString("error").takeIf { it.isNotEmpty() }?.let { throw Refused(it) }
++            return j
++        } finally { h.disconnect() }
++    }
++
++    private fun hello(host: String, connectMs: Int): Tv? = try {
++        val j = ask(Tv("", "", host), "/tv/hello", connectMs = connectMs)
++        if (j.optString("app") == "leapframe") Tv(j.getString("id"), j.optString("name").ifEmpty { "TV" }, host) else null
++    } catch (e: Exception) { null }
++
++    /** The other addresses on a home network, given this device's: 192.168.1.1 to 192.168.1.254. */
++    internal fun neighbours(own: String): List<String> {
++        val start = own.substringBeforeLast('.', "")
++        return if (start.count { it == '.' } != 2) emptyList() else (1..254).map { "$start.$it" }.filter { it != own }
++    }
++
++    /**
++     * Every TV with Leapframe open on this Wi-Fi. It asks each address in turn, many at a time, as routers often
++     * block the broadcasts that would be the usual way to look. Null: this device isn't on Wi-Fi.
++     */
++    fun find(c: Context): List<Tv>? {
++        val known = saved(c)
++        val own = RemoteServer.address(c) ?: return if (known.isEmpty()) null else look(known.map { it.host }, 2000)
++        val hosts = (known.map { it.host } + neighbours(own)).distinct()
++        // A phone's Wi-Fi can take a moment to wake up, so a second, slower look if nothing answered
++        return look(hosts, 700).ifEmpty { look(hosts, 1800) }
++    }
++
++    internal fun look(hosts: List<String>, connectMs: Int): List<Tv> {
++        val pool = Executors.newFixedThreadPool(minOf(64, maxOf(1, hosts.size)))
++        try {
++            return pool.invokeAll(hosts.map { Callable { hello(it, connectMs) } }, 20, TimeUnit.SECONDS)
++                .mapNotNull { if (it.isCancelled) null else it.get() }.distinctBy { it.id }
++        } finally { pool.shutdownNow() }
++    }
++
++    /** The router may have given the TV a new address since: looks for it again, keeping its key. */
++    fun findAgain(c: Context, tv: Tv): Tv? = find(c)?.firstOrNull { it.id == tv.id }?.let { now -> tv.copy(host = now.host, name = now.name).also { remember(c, it) } }
++}
+diff --git a/app/src/main/java/com/skipper/player/TvReceiver.kt b/app/src/main/java/com/skipper/player/TvReceiver.kt
+new file mode 100644
+index 0000000..edc171c
+--- /dev/null
++++ b/app/src/main/java/com/skipper/player/TvReceiver.kt
+@@ -0,0 +1,296 @@
++package com.skipper.player
++
++import android.app.Activity
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.content.IntentFilter
++import android.content.SharedPreferences
++import android.os.Build
++import android.os.Handler
++import android.os.Looper
++import android.os.PowerManager
++import android.provider.Settings
++import android.view.Gravity
++import org.json.JSONArray
++import org.json.JSONObject
++import java.lang.ref.WeakReference
++
++/**
++ * The TV's end of "Play on TV" ([TvLink] is the phone's). While Leapframe is open on the TV, a phone or tablet
++ * on the same Wi-Fi can ask it to play a title. The phone sends which title it is and the place in it, never a
++ * stream: the TV finds that itself, with its own sign-in, picking what suits the TV.
++ *
++ * A phone has to be let in once, by typing the code the TV shows. It then has a key of its own, which can be
++ * taken away in Settings. The current profile's age limit, PIN and kids timer apply as they always do.
++ *
++ * Everything here runs on the main thread, except [answer], [knows] and [isOn].
++ */
++object TvReceiver {
++    private const val CODE_LIFE = 3 * 60_000L
++    private const val MAX_TRIES = 5
++    private const val REFUSED_FOR = 60_000L
++
++    data class Phone(val name: String, val key: String)
++
++    private val main = Handler(Looper.getMainLooper())
++    private lateinit var app: Context
++    private fun prefs(): SharedPreferences = app.getSharedPreferences("playontv", Context.MODE_PRIVATE)
++
++    // ---------- open or not ----------
++
++    /** The Leapframe screen showing, or the last one that was. */
++    private var front: WeakReference<Activity>? = null
++    private var showing = 0
++    /** The TV's screensaver is on, with Leapframe still open behind it. */
++    private var dreaming = false
++
++    fun begin(c: Context) {
++        app = c.applicationContext
++        // Only Android itself can send these two
++        app.registerReceiver(object : BroadcastReceiver() {
++            override fun onReceive(c: Context, i: Intent) {
++                dreaming = i.action == Intent.ACTION_DREAMING_STARTED
++                if (!dreaming) closeSoon(5000)
++            }
++        }, IntentFilter(Intent.ACTION_DREAMING_STARTED).apply { addAction(Intent.ACTION_DREAMING_STOPPED) })
++    }
++
++    fun shown(a: Activity) {
++        showing++
++        front = WeakReference(a)
++        listen()
++        if (a is PlayerActivity) main.post { opened(a) }
++    }
++
++    fun hidden(a: Activity) {
++        showing--
++        if (showing == 0) closeSoon(1500)   // a screensaver says it has started at about the same moment
++    }
++
++    private fun closeSoon(ms: Long) { main.removeCallbacks(close); main.postDelayed(close, ms) }
++    private val close = Runnable { if (showing == 0 && !dreaming) RemoteServer.keepOpen(false) }
++
++    private fun listen() { RemoteServer.keepOpen(isOn()) }
++
++    fun isOn(): Boolean = ::app.isInitialized && prefs().getBoolean("on", true)
++    fun setOn(on: Boolean) { prefs().edit().putBoolean("on", on).apply(); RemoteServer.keepOpen(on) }
++
++    // ---------- the phones let in ----------
++
++    fun phones(): List<Phone> = try {
++        val a = JSONArray(prefs().getString("phones", "[]"))
++        (0 until a.length()).map { a.getJSONObject(it) }.map { Phone(it.getString("name"), it.getString("key")) }
++    } catch (e: org.json.JSONException) { emptyList() }
++
++    private fun save(l: List<Phone>) {
++        prefs().edit().putString("phones", JSONArray(l.map { JSONObject().put("name", it.name).put("key", it.key) }).toString()).apply()
++    }
++
++    fun forget(p: Phone) = save(phones().filter { it.key != p.key })
++    fun knows(key: String?): Boolean = key != null && isOn() && phones().any { it.key == key }
++
++    private fun id(): String = prefs().getString("id", null) ?: random(12).also { prefs().edit().putString("id", it).apply() }
++
++    private fun random(n: Int): String {
++        val r = java.security.SecureRandom()
++        return (1..n).map { "abcdefghijkmnpqrstuvwxyz23456789"[r.nextInt(32)] }.joinToString("")
++    }
++
++    /** The name its owner gave it, or something they'd recognise. */
++    fun deviceName(c: Context): String =
++        Settings.Global.getString(c.contentResolver, "device_name")?.trim()?.ifEmpty { null }
++            ?: if (Build.MANUFACTURER.equals("Amazon", true) && !Touch.on(c)) "Fire TV" else Build.MODEL
++
++    // ---------- answering ----------
++
++    /** What to send back, or null if this isn't a TV that takes requests. [key]: the phone's own, once it's been let in. */
++    fun answer(path: String, q: Map<String, String>, key: String?): JSONObject? {
++        if (!isOn()) return null
++        if (path == "/tv/hello") return JSONObject().put("app", "leapframe").put("id", id()).put("name", deviceName(app))
++        if (path == "/tv/pair") return onMain { q["code"]?.let { tryCode(it) } ?: showCode(q["name"].orEmpty().filter { !it.isISOControl() }.trim().take(40).ifEmpty { "A phone" }) }
++        if (!knows(key)) return problem("unpaired")
++        return when (path) {
++            "/tv/play" -> onMain { play(q) }
++            "/tv/stop" -> onMain { if (state == "finding") { asked++; state = ""; before = null }; ok() }
++            "/tv/status" -> onMain { JSONObject().put("state", state).put("text", text) }
++            else -> null
++        }
++    }
++
++    private fun problem(what: String) = JSONObject().put("error", what)
++    private fun ok() = JSONObject().put("ok", true)
++
++    private fun onMain(block: () -> JSONObject): JSONObject {
++        val task = java.util.concurrent.FutureTask(block)
++        main.post(task)
++        return try { task.get(3, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { problem("busy") }
++    }
++
++    // ---------- letting a phone in ----------
++
++    private var code: String? = null
++    private var codeFor = ""
++    private var codeAt = 0L
++    private var tries = 0
++    private var refusedAt = -REFUSED_FOR
++    private var codeSheet: Sheet? = null
++    private fun now() = android.os.SystemClock.elapsedRealtime()
++
++    private fun showCode(name: String): JSONObject {
++        if (now() - refusedAt < REFUSED_FOR) return problem("refused")
++        val a = here() ?: return away()
++        endCode()
++        val c = newCode(name)
++        var refused = false
++        codeSheet = Sheet.form(a, "Let “$name” play things here?", "Type this code on it. You only do this once.", eyebrow = "Play on TV",
++            content = Ui.text(a, 60f, R.color.sp_text, "sans-serif-light").apply {
++                text = c
++                letterSpacing = 0.3f
++                gravity = Gravity.CENTER_HORIZONTAL
++                setPadding(0, Ui.dp(a, 30), 0, Ui.dp(a, 30))
++            },
++            buttons = listOf("Don't allow" to { s: Sheet -> refused = true; s.dismiss() }),
++            onDismiss = { if (code == c) { code = null; if (refused) refusedAt = now() } })
++        return ok()
++    }
++
++    internal fun newCode(name: String): String {
++        val c = "%04d".format(java.security.SecureRandom().nextInt(10_000))
++        code = c; codeFor = name; codeAt = now(); tries = 0
++        return c
++    }
++
++    private fun endCode() {
++        code = null
++        codeSheet?.let { if (it.isShowing) it.dismiss() }
++        codeSheet = null
++    }
++
++    private fun tryCode(typed: String): JSONObject {
++        val want = code ?: return problem("expired")
++        if (now() - codeAt > CODE_LIFE) { endCode(); return problem("expired") }
++        if (typed != want) {
++            if (++tries >= MAX_TRIES) { endCode(); return problem("expired") }
++            return problem("wrong")
++        }
++        val p = Phone(codeFor, random(24))
++        save(phones() + p)
++        endCode()
++        here()?.let { tell(it, "${p.name} can now play things here") }
++        return ok().put("key", p.key).put("id", id()).put("name", deviceName(app))
++    }
++
++    // ---------- playing ----------
++
++    /** How the last request is getting on: "finding", "playing" or "failed", with the reason in [text]. */
++    private var state = ""
++    private var text = ""
++    private var asked = 0
++    /** What was playing before, closed once the new video opens so that Back doesn't return to it. */
++    private var before: WeakReference<PlayerActivity>? = null
++
++    /** A Leapframe screen to open things from, if there is one. */
++    private fun here(): Activity? = front?.get()?.takeIf { showing > 0 && !dreaming && !it.isDestroyed && !it.isFinishing }
++
++    private fun play(q: Map<String, String>): JSONObject {
++        if (here() == null) return away()
++        val n = ++asked
++        state = "finding"; text = ""
++        find(q, n)
++        return ok()
++    }
++
++    private fun fail(n: Int, why: String) { if (n == asked && state == "finding") { state = "failed"; text = why } }
++
++    private fun find(q: Map<String, String>, n: Int) {
++        val a = here() ?: return fail(n, "Leapframe was closed on the TV.")
++        val store = SkipStore(a)
++        before = (a as? PlayerActivity)?.let { WeakReference(it) }
++        val ask = Launch.Ask({ n == asked }) { fail(n, it) }
++        val status = { m: String? -> if (n == asked) { if (m != null && m != Launch.FINDING) fail(n, m); tell(a, m) } }
++        val id = q["id"].orEmpty()
++        val name = q["name"].orEmpty()
++        val s = q["s"]?.toIntOrNull() ?: 0
++        val e = q["e"]?.toIntOrNull() ?: 0
++        val at = q["at"]?.toLongOrNull()?.coerceAtLeast(0) ?: 0
++        when {
++            q["src"] == "server" -> fromServer(a, store, q, id, at, n, status)
++            id.startsWith("tt") -> Launch.play(a, store, id, name, s, e, at, ask = ask, status = status)
++            else -> Launch.playById(a, store, if (q["type"] == "series") "series" else "movie", q["video"] ?: id,
++                if (s > 0) "$name S${s}E$e" else name, ask = ask, status = status)
++        }
++    }
++
++    private fun fromServer(a: Activity, store: SkipStore, q: Map<String, String>, id: String, at: Long, n: Int, status: (String?) -> Unit) {
++        val s = Jellyfin.session(store)
++        if (s == null || s.kind != q["kind"] || s.serverName != q["server"])
++            return status("Connect the TV to ${q["server"]?.take(40) ?: "the same home server"} first: Settings › Accounts › Home server")
++        status(Launch.FINDING)
++        Thread {
++            val item = try { Jellyfin.item(s, id) } catch (e: Exception) { null }
++            main.post {
++                if (n != asked || a.isDestroyed) return@post
++                if (item == null) return@post status("The TV couldn't reach ${s.serverName}.")
++                status(null)
++                Jellyfin.play(a, s, if (at > 0) item.copy(positionMs = at, played = false) else item, fromStart = at == 0L, seriesImdb = q["imdb"])
++            }
++        }.start()
++    }
++
++    private fun opened(p: PlayerActivity) {
++        if (state != "finding") return
++        val old = before?.get()
++        if (old === p) return
++        state = "playing"
++        before = null
++        old?.finishWithResult()
++        Sheet.closeBehind(p)
++    }
++
++    private fun tell(a: Activity, m: String?) {
++        when {
++            a.isDestroyed -> {}
++            a is BrowseActivity -> a.say(m)
++            m == null -> {}
++            a is PlayerActivity -> a.toast(m, 5000)
++            else -> android.widget.Toast.makeText(a, m, android.widget.Toast.LENGTH_LONG).show()
++        }
++    }
++
++    /**
++     * Nothing to open a video from. Behind the TV's screensaver Android won't let an app open anything, and most
++     * versions won't let it end the screensaver either: it's asked to, and the phone asks for a press on the remote.
++     */
++    private fun away(): JSONObject {
++        if (!dreaming) return problem("closed")
++        wake()
++        return problem("asleep")
++    }
++
++    @Suppress("DEPRECATION")
++    private fun wake() {
++        try {
++            app.getSystemService(PowerManager::class.java)
++                .newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "leapframe:playontv").acquire(5000)
++        } catch (e: SecurityException) { }
++    }
++
++    // ---------- Settings, on the TV ----------
++
++    fun summary(): String = if (!isOn()) "Off" else phones().size.let { if (it == 0) "On" else if (it == 1) phones()[0].name else "$it devices" }
++
++    fun manage(a: Activity, onDismiss: () -> Unit) {
++        Sheet.list(a, "Play on TV", eyebrow = "Accounts", onDismiss = onDismiss,
++            subtitle = "With Leapframe open here, tap Play on TV on a title in Leapframe on your phone or tablet (same Wi-Fi) and it starts on this TV.") {
++            listOf(Sheet.Row("Let phones and tablets play here", toggle = isOn(), closes = false) { setOn(!isOn()) }) +
++                phones().map { p ->
++                    Sheet.Row(p.name, detail = "Can play things here. Choose it to stop that.", nav = true) {
++                        val back = { manage(a, onDismiss) }
++                        Sheet.message(a, "Stop ${p.name} playing here?", "It would need a new code from this TV to do it again.", eyebrow = "Play on TV",
++                            buttons = listOf("Keep it" to back, "Stop it" to { forget(p); back() }), onBack = back)
++                    }
++                }
++        }
++    }
++}
+diff --git a/app/src/test/java/com/skipper/player/PlayOnTvTest.kt b/app/src/test/java/com/skipper/player/PlayOnTvTest.kt
+new file mode 100644
+index 0000000..ec1f31a
+--- /dev/null
++++ b/app/src/test/java/com/skipper/player/PlayOnTvTest.kt
+@@ -0,0 +1,135 @@
++package com.skipper.player
++
++import android.content.Context
++import android.os.Looper
++import androidx.test.core.app.ApplicationProvider
++import org.json.JSONObject
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import java.net.URL
++import java.util.concurrent.Callable
++import java.util.concurrent.ExecutionException
++import java.util.concurrent.Executors
++import java.util.concurrent.TimeUnit
++
++/** Both real ends of "Play on TV", the phone's and the TV's, talking to each other over a real connection. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [30], manifest = Config.NONE)
++class PlayOnTvTest {
++    private val c: Context = ApplicationProvider.getApplicationContext()
++    private val tv = TvLink.Tv("", "", "127.0.0.1")
++    private val pool = Executors.newSingleThreadExecutor()
++
++    /** Runs the phone's side while the TV's main thread keeps going. */
++    private fun <T> phone(block: () -> T): T {
++        val f = pool.submit(Callable { block() })
++        val end = System.currentTimeMillis() + 15_000
++        while (!f.isDone && System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
++        return try { f.get(1, TimeUnit.SECONDS) } catch (e: ExecutionException) { throw e.cause!! }
++    }
++    private fun ask(t: TvLink.Tv, path: String, vararg p: Pair<String, String>): JSONObject = phone { TvLink.ask(t, path, mapOf(*p)) }
++    private fun refusal(t: TvLink.Tv, path: String, vararg p: Pair<String, String>): String =
++        try { "said " + ask(t, path, *p) } catch (e: TvLink.Refused) { e.why }
++    private fun letIn(name: String): TvLink.Tv = tv.copy(key = ask(tv, "/tv/pair", "code" to TvReceiver.newCode(name)).getString("key"))
++
++    @Before fun open() {
++        c.getSharedPreferences("playontv", Context.MODE_PRIVATE).edit().clear().commit()
++        c.getSharedPreferences("tvs", Context.MODE_PRIVATE).edit().clear().commit()
++        TvReceiver.begin(c)
++        RemoteServer.keepOpen(true)
++    }
++    @After fun close() { RemoteServer.keepOpen(false); pool.shutdownNow() }
++
++    @Test fun aPhoneFindsTheTv() {
++        val found = phone { TvLink.look(listOf("127.0.0.1", "127.0.0.2"), 700) }
++        assertEquals("one TV, though it answers twice", 1, found.size)
++        assertTrue(found[0].id.isNotEmpty() && found[0].name.isNotEmpty())
++    }
++
++    @Test fun aWebPageCantReachIt() {
++        val said = phone { URL("http://127.0.0.1:${RemoteServer.PORT}/tv/hello").readText() }
++        assertEquals("{}", said)
++    }
++
++    @Test fun onlyTheRightCodeLetsAPhoneIn() {
++        assertEquals("unpaired", refusal(tv, "/tv/play", "id" to "tt0012349"))
++        assertEquals("expired", refusal(tv, "/tv/pair", "code" to "0000"))   // the TV isn't showing one
++        val code = TvReceiver.newCode("Pixel")
++        assertEquals("wrong", refusal(tv, "/tv/pair", "code" to if (code == "1234") "1235" else "1234"))
++        val mine = tv.copy(key = ask(tv, "/tv/pair", "code" to code).getString("key"))
++        assertEquals(listOf("Pixel"), TvReceiver.phones().map { it.name })
++        assertEquals("a code works once", "expired", refusal(tv, "/tv/pair", "code" to code))
++        assertTrue(ask(mine, "/tv/status").has("state"))
++        TvReceiver.forget(TvReceiver.phones()[0])
++        assertEquals("unpaired", refusal(mine, "/tv/status"))
++    }
++
++    @Test fun guessingRunsOut() {
++        val code = TvReceiver.newCode("Pixel")
++        val wrong = if (code == "1234") "1235" else "1234"
++        repeat(4) { assertEquals("wrong", refusal(tv, "/tv/pair", "code" to wrong)) }
++        assertEquals("expired", refusal(tv, "/tv/pair", "code" to wrong))
++        assertEquals("expired", refusal(tv, "/tv/pair", "code" to code))
++        assertTrue(TvReceiver.phones().isEmpty())
++    }
++
++    @Test fun nothingPlaysWithLeapframeClosed() {
++        assertEquals("closed", refusal(letIn("Pixel"), "/tv/play", "id" to "tt0012349"))
++        assertEquals("closed", refusal(tv, "/tv/pair", "name" to "Another phone"))
++    }
++
++    @Test fun theRemotePageOpensWithThePhonesOwnKey() {
++        val mine = letIn("Pixel")
++        fun page(t: String) = phone { URL("http://127.0.0.1:${RemoteServer.PORT}/?t=$t").readText() }
++        assertTrue(page(mine.key).contains("const T='${mine.key}'"))
++        assertTrue(page("nonsense").contains("expired"))
++        TvReceiver.forget(TvReceiver.phones()[0])
++        assertTrue(page(mine.key).contains("expired"))
++    }
++
++    @Test fun switchedOffItSaysNothing() {
++        val mine = letIn("Pixel")
++        TvReceiver.setOn(false)
++        RemoteServer.start()   // as the player does, for the ordinary phone remote
++        assertTrue(phone { TvLink.look(listOf("127.0.0.1"), 700) }.isEmpty())
++        assertFalse(ask(mine, "/tv/status").has("state"))
++        assertFalse(TvReceiver.knows(mine.key))
++        RemoteServer.stop()
++    }
++
++    @Test fun leavingTheSearchScreenDoesntCloseIt() {
++        RemoteServer.stop()   // what Search and the player do as they close
++        assertEquals(1, phone { TvLink.look(listOf("127.0.0.1"), 700) }.size)
++    }
++
++    @Test fun thePhoneRemembersTvsNewestFirst() {
++        val a = TvLink.Tv("a", "Lounge", "192.168.1.5", "k1")
++        val b = TvLink.Tv("b", "Bedroom", "192.168.1.6", "k2")
++        TvLink.remember(c, a); TvLink.remember(c, b); TvLink.remember(c, a.copy(host = "192.168.1.9"))
++        assertEquals(listOf(a.copy(host = "192.168.1.9"), b), TvLink.saved(c))
++        TvLink.forget(c, a)
++        assertEquals(listOf(b), TvLink.saved(c))
++    }
++
++    @Test fun itLooksAtTheRestOfTheNetwork() {
++        val n = TvLink.neighbours("192.168.1.20")
++        assertEquals(253, n.size)
++        assertTrue("192.168.1.1" in n && "192.168.1.254" in n && "192.168.1.20" !in n)
++        assertTrue(TvLink.neighbours("").isEmpty())
++    }
++
++    @Test fun anEpisodeIsSentAsItself() {
++        val w = PlayOnTv.title("tt0903747", "Breaking Bad", 2, 3, 61_000)
++        assertEquals("Breaking Bad S2E3", w.label)
++        assertEquals(mapOf("id" to "tt0903747", "type" to "series", "name" to "Breaking Bad", "s" to "2", "e" to "3", "at" to "61000", "video" to "tt0903747"), w.params)
++        assertTrue(PlayOnTv.title("tt0012349", "The Kid", 0, 0, 0).movie)
++    }
++}
+diff --git a/public/PRIVACY.md b/public/PRIVACY.md
+index 3501a20..1ea30e6 100644
+--- a/public/PRIVACY.md
++++ b/public/PRIVACY.md
+@@ -1,5 +1,5 @@
+ # Privacy policy for Leapframe
+-_Last updated: 22 December 2026_
++_Last updated: 23 December 2026_
+ 
+ Leapframe is a free, open-source video player for Fire TV, Android TV, and Android phones and tablets, made by christophyy95 and the Leapframe contributors. This policy explains what Leapframe keeps, what it sends and to whom. Where it says "your Fire TV", that means whichever device you use Leapframe on.
+ 
+@@ -13,6 +13,7 @@ Leapframe has no servers of its own, so nothing about you is sent to its develop
+ - Sign-ins and keys: the sign-in key Stremio gives Leapframe (never your password), your home server's sign-in token, and your TMDB, IntroDB, Trakt, AniList, Jellyseerr / Overseerr and smart-home details, if you add them.
+ - The parental PIN, kept only as a scrambled code (a hash), never as the PIN itself.
+ - Recent problems: the last 40 things that went wrong, in plain words. It stays on the Fire TV unless you choose to share it.
++- Play on TV, if you use it: a TV keeps the names of the phones and tablets you've let in, and they keep the TV's name and address on your Wi-Fi, each with a private code for the pair. These are never in the Stremio backup or the locked copy, and Settings › Accounts › Play on TV removes them.
+ - Kinds of video that wouldn't play on this device (such as "HEVC 4K"), so other sources are picked. Leapframe doesn't send this anywhere, and it isn't in the Stremio backup or the locked copy.
+ - "How it's doing": daily counts of skips, undone skips, videos with and without skip times, start times, failed streams and crashes, for the last 30 days that you watched something. They're never sent anywhere and aren't in the Stremio backup.
+ Uninstalling Leapframe, or Fire TV Settings › Applications › Leapframe › Clear data, deletes all of it.
+@@ -41,6 +42,7 @@ Leapframe only sends what each feature needs:
+ - Image servers (metahub, TMDB, your server): posters and pictures.
+ - GitHub: a check for updates, and the update download itself.
+ - YouTube: trailers open in the YouTube app, under YouTube's own terms.
++- Play on TV runs on your own Wi-Fi, between your phone or tablet and the TV, and doesn't go through the internet. To find the TV, the phone asks each address on your Wi-Fi whether Leapframe is open there. The TV gets the phone's name, which title to play and the place in it, never a stream link or a sign-in. This isn't encrypted, so someone already on your Wi-Fi with the right tools could see it. The TV then looks the title up as if you'd chosen it there.
+ - Phone remote, Type on your phone and screenshots run on your own Wi-Fi, between your phone and the Fire TV. They don't go through the internet.
+ Each of these services has its own privacy policy, and Leapframe can't control what they do with what they receive.
+ 
+diff --git a/public/README.md b/public/README.md
+index fa2f129..0399dee 100644
+--- a/public/README.md
++++ b/public/README.md
+@@ -14,6 +14,7 @@
+ - **Trakt** scrobbling with Up next and watchlist rows, **AniList** for anime, **Jellyseerr/Overseerr** requests, trailers and "streaming on" for each title, and a **Home Assistant** webhook so your lights can follow along.
+ - **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, profiles for each person, kids timer with a parental PIN and age limit, styled anime subtitles, Alexa voice control, phone remote and watch together.
+ - **On your phone or tablet too** (new): the same app, with screens that fit and touch controls in place of the remote.
++- **Play on TV**: find something on your phone or tablet, tap once, and it starts in Leapframe on your TV, with the phone as the remote. It all stays on your own Wi-Fi.
+ - **Watch with no internet** (phones and tablets): choose a folder of your own films and shows, and they get a home screen row with artwork, skip times and your place in them, all saved for offline use.
+ - **Picks sources your device can play**: it checks what the video chip can manage, and moves to another source by itself when one fails.
+ - **One login for all your devices**: your skip fixes and settings follow your Stremio account. Turn on the *locked copy* and your keys, home server, profiles and PINs come back too, encrypted with a passphrase only you know.
