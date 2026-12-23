@@ -1,0 +1,93 @@
+{
+ "group": "settings",
+ "results": [
+  {
+   "name": "First run: welcome and setup steps",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 19
+  },
+  {
+   "name": "Setup check ticks off the external player once a video has been sent",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 30
+  },
+  {
+   "name": "Every Settings page opens, and Back returns",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "After Back from “Theme colour” the selection was on “Home screen & look”"
+   ],
+   "seconds": 135
+  },
+  {
+   "name": "Settings: moving between the groups and their rows, and Back a step at a time",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 21
+  },
+  {
+   "name": "The guide, privacy policy and licences can be read to the end",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "18 sections of the guide read"
+   ],
+   "seconds": 225
+  },
+  {
+   "name": "Theme colour changes, can be cancelled, and is kept",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "Theme: Turn a colour wheel to change Leapframe's accent and the tint of its menus and backgrounds to Turn a colour wheel to change Leapframe's accent and the tint of its menus and backgrounds"
+   ],
+   "seconds": 45
+  },
+  {
+   "name": "Parental PIN: set, locked Settings, wrong PIN, lockout and removal",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 64
+  },
+  {
+   "name": "Profiles: add empty and copied, switch, rename, own PIN, delete",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 80
+  },
+  {
+   "name": "Test versions: off offers only the live version, on offers the newest",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "Off: “Update to v1.0.169”. On: “Update to test version v1.0.170”"
+   ],
+   "seconds": 32
+  },
+  {
+   "name": "Search without signing in explains itself; the phone link shows",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 13
+  }
+ ]
+}

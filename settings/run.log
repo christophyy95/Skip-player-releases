@@ -1,0 +1,14 @@
+Performing Streamed Install
+Success
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 20.0 MB/s (1511 bytes in 0.000s)
+PASSED       First run: welcome and setup steps  (19 s)
+PASSED       Setup check ticks off the external player once a video has been sent  (30 s)
+PASSED       Every Settings page opens, and Back returns  (135 s)
+PASSED       Settings: moving between the groups and their rows, and Back a step at a time  (21 s)
+PASSED       The guide, privacy policy and licences can be read to the end  (225 s)
+PASSED       Theme colour changes, can be cancelled, and is kept  (45 s)
+PASSED       Parental PIN: set, locked Settings, wrong PIN, lockout and removal  (64 s)
+PASSED       Profiles: add empty and copied, switch, rename, own PIN, delete  (80 s)
+PASSED       Test versions: off offers only the live version, on offers the newest  (32 s)
+PASSED       Search without signing in explains itself; the phone link shows  (13 s)
+10 of 10 fine
