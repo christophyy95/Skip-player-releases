@@ -1,0 +1,92 @@
+{
+ "group": "settings",
+ "results": [
+  {
+   "name": "First run: welcome and setup steps",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 19
+  },
+  {
+   "name": "Setup check ticks off the external player once a video has been sent",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 28
+  },
+  {
+   "name": "Every Settings page opens, and Back returns",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "After Back from “Theme colour” the selection was on “Home screen & look”"
+   ],
+   "seconds": 134
+  },
+  {
+   "name": "Settings: moving between the groups and their rows, and Back a step at a time",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 21
+  },
+  {
+   "name": "The guide, privacy policy and licences can be read to the end",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "18 sections of the guide read"
+   ],
+   "seconds": 225
+  },
+  {
+   "name": "Theme colour changes, can be cancelled, and is kept",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [
+    "Theme: Turn a colour wheel to change Leapframe's accent and the tint of its menus and backgrounds to Turn a colour wheel to change Leapframe's accent and the tint of its menus and backgrounds"
+   ],
+   "seconds": 45
+  },
+  {
+   "name": "Parental PIN: set, locked Settings, wrong PIN, lockout and removal",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 62
+  },
+  {
+   "name": "Profiles: add empty and copied, switch, rename, own PIN, delete",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 80
+  },
+  {
+   "name": "Test versions: off offers only the live version, on offers the newest",
+   "result": "warning",
+   "why": "this old test copy wasn't offered the live version (on screen: LEAPFRAME 1.0.21 | Settings | Accounts | Not signed in | Home screen & look | Rows and theme colour | Profiles & parental controls | One profile | Backup & data | Needs a Stremio sign-in | Updates | Couldn't check for updates | Help & about | Guide, report a problem)",
+   "picture": "037-problem-test-versions-off-offers-only-the-live-version-on-of.jpg",
+   "log": " null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]\n12-23 08:19:13.424  3304  9059 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@2aba2; boundsInParent: Rect(0, 0 - 1047, 125); boundsInScreen: Rect(777, 1445 - 1824, 1080); packageName: com.brouken.player; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: true; focused: false; selected: false; clickable: true; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_FOCUS - null, AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]\n12-23 08:19:13.425  3304  9059 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@2c228; boundsInParent: Rect(0, 0 - 1047, 158); boundsInScreen: Rect(777, 1578 - 1824, 1080); packageName: com.brouken.player; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: true; focused: false; selected: false; clickable: true; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_FOCUS - null, AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]\n12-23 08:19:13.425  3304  9059 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@2d8ae; boundsInParent: Rect(0, 0 - 1047, 158); boundsInScreen: Rect(777, 1744 - 1824, 1080); packageName: com.brouken.player; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: true; focused: false; selected: false; clickable: true; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_FOCUS - null, AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_CLICK - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]",
+   "notes": [],
+   "seconds": 34
+  },
+  {
+   "name": "Search without signing in explains itself; the phone link shows",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 14
+  }
+ ]
+}
