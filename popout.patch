@@ -1,0 +1,1342 @@
+diff --git a/.github/phone/check.py b/.github/phone/check.py
+index 6052ff3..6591b10 100644
+--- a/.github/phone/check.py
++++ b/.github/phone/check.py
+@@ -423,6 +423,59 @@ def menu():
+     need(d(resourceIdMatches=".*player_view").exists, "tapping beside the menu didn't close it")
+ 
+ 
++def small_window():
++    """The video is in Android's small window (picture-in-picture)."""
++    return re.search(r"[wW]indowingMode=pinned|mode=pinned", sh("dumpsys activity activities")) is not None
++
++
++def wait_small(want, why, timeout=12):
++    end = time.time() + timeout
++    while time.time() < end:
++        if small_window() == want:
++            return
++        time.sleep(0.5)
++    raise AssertionError(why)
++
++
++def pop_out():
++    """Leaving while it's playing: the video carries on in a small window. Opening a video again takes its place."""
++    if state()[0] != 3:
++        press("exo_play_pause")
++    wait_state(3, "the video isn't playing before leaving", 15)
++    need(not small_window(), "it was in the small window already")
++    d.press("home")
++    wait_small(True, "going to the home screen didn't pop the video out")
++    time.sleep(3)
++    wait_state(3, "the video stopped in the small window", 15)
++    at = state()[1]
++    time.sleep(4)
++    need(state()[1] > at, "the video isn't moving in the small window")
++    shot("popped-out")
++    at = state()[1]
++    sh("am start -W -a android.intent.action.VIEW -t video/x-matroska -d http://10.0.2.2:8099/episode.mkv "
++       f"--es title Zqxv.Test.S01E01.mkv -n {APP}/com.brouken.player.PlayerActivity")
++    wait_small(False, "the small window stayed when a video was opened")
++    wait_state(3, "the video opened again isn't playing", 30)
++    need(state()[1] >= at - 5000, f"it didn't carry on from the small window: {state()[1]}, was at {at}")
++    shot("back-from-small")
++    # And with its own button
++    b = None
++    for _ in range(4):
++        controls()
++        found = d.xpath("//*[@content-desc='Pop out']").all()
++        if found:
++            b = found[0].bounds
++            d.click((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
++            break
++    need(b, "no Pop out button beside Menu")
++    wait_small(True, "the Pop out button did nothing")
++    shot("popped-out-by-button")
++    sh("am start -W -a android.intent.action.VIEW -t video/x-matroska -d http://10.0.2.2:8099/episode.mkv "
++       f"--es title Zqxv.Test.S01E01.mkv -n {APP}/com.brouken.player.PlayerActivity")
++    wait_small(False, "the small window stayed the second time")
++    wait_state(3, "the video isn't playing after the small window", 30)
++
++
+ def back_out():
+     """The player's own Back button, at the top left with the controls."""
+     press("back_button")
+@@ -615,7 +668,7 @@ def back_online():
+ 
+ 
+ for f in (welcome, settings, home_server, theme, pin, home, held_poster, title_page, search, turned,
+-          player, play_controls, double_tap, skip_and_undo, menu, back_out,
++          player, play_controls, double_tap, skip_and_undo, menu, pop_out, back_out,
+           offline_setup, offline_play, back_online, kids_timer):
+     step(f)
+ print("PROBLEMS: " + ", ".join(problems) if problems else "ALL PASSED")
+diff --git a/.github/tv/check_skipping.py b/.github/tv/check_skipping.py
+index 8c05e70..4f75b39 100644
+--- a/.github/tv/check_skipping.py
++++ b/.github/tv/check_skipping.py
+@@ -1,6 +1,9 @@
+ """Skipping: automatic, by button, undone and put right, marked by hand, and from the online databases."""
++import json
+ import re
+ import time
++import urllib.error
++import urllib.request
+ 
+ from tv import Failed, check
+ 
+@@ -200,6 +203,29 @@ def online(tv):
+     tv.picture("pause screen for a real show")
+ 
+ 
++@check("TheIntroDB answers in the form the app reads", soft=True)
++def theintrodb(tv):
++    # The app only lists it when it fills a gap, so its answer is checked here directly
++    url = "https://api.theintrodb.org/v4/media?imdb_id=tt0903747&season=1&episode=2"
++    ask = urllib.request.Request(url, headers={"User-Agent": "Leapframe/0.2", "Accept": "application/json"})
++    try:
++        with urllib.request.urlopen(ask, timeout=20) as r:
++            body = json.load(r)
++    except urllib.error.HTTPError as e:
++        text = e.read().decode(errors="replace")[:300]
++        tv.note(f"HTTP {e.code}: {text}")
++        if e.code == 404 and "no_submissions" in text:
++            return   # it works, but has no times for this episode
++        raise Failed(f"TheIntroDB said HTTP {e.code}")
++    tv.note(json.dumps(body)[:700])
++    for kind in ("intro", "recap", "credits"):
++        for t in body.get(kind, []):
++            if not {"start_ms", "end_ms"} <= t.keys():
++                raise Failed(f"unexpected {kind}: {t}")
++    if not any(body.get(k) for k in ("intro", "recap", "credits")):
++        raise Failed("no times for Breaking Bad S1 E2")
++
++
+ @check("An unknown show isn't taken for a real one", soft=True)
+ def unknown(tv):
+     # Stremio's catalogue answers "Hollowmere", a made-up name, with another show
+diff --git a/NOTICE b/NOTICE
+index b8fc989..727cb19 100644
+--- a/NOTICE
++++ b/NOTICE
+@@ -14,10 +14,10 @@ Portions of this software are copyright (C) The FreeType Project (www.freetype.o
+ DATA SERVICES (used with your own accounts or keys; not affiliated)
+ This product uses the TMDB API but is not endorsed or certified by TMDB.
+ Streaming availability ("Streaming on") is provided by JustWatch, through TMDB.
+-Skip times come from IntroDB, SkipDB and AniSkip (community data; may be wrong); catalogues, streams and your library come from Stremio and the add-ons you install; your own media comes from your Plex, Jellyfin or Emby server; Trakt, AniList and Jellyseerr / Overseerr are used only if you connect them.
++Skip times come from IntroDB, SkipDB, TheIntroDB and AniSkip (community data; may be wrong); catalogues, streams and your library come from Stremio and the add-ons you install; your own media comes from your Plex, Jellyfin or Emby server; Trakt, AniList and Jellyseerr / Overseerr are used only if you connect them.
+ 
+ TRADEMARKS
+-all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
++all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, TheIntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
+ 
+ NO WARRANTY
+ Leapframe is provided "as is", without warranty of any kind, express or implied. In no event shall the authors be liable for any claim, damages or other liability arising from its use (see sections 15 and 16 of the GPL below).
+diff --git a/PRIVACY.md b/PRIVACY.md
+index f4a5f5f..3501a20 100644
+--- a/PRIVACY.md
++++ b/PRIVACY.md
+@@ -30,7 +30,7 @@ Leapframe only sends what each feature needs:
+ - Stremio (api.strem.io, link.stremio.com, Cinemeta) and the add-ons you install: your sign-in key, your library, progress and watched ticks (from the main profile, or a profile signed in with its own account), titles you search for, the name of what you're playing (worked out from the stream's title or file name, to find which show or film it is), and the IMDb ID of what you're looking at, to find streams and details.
+ - Your streaming or debrid services, through the links your add-ons provide: the video requests themselves. If "Preload the next episode" is on, the next episode's link is opened about 5 minutes early.
+ - Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
+-- Skip-time databases (IntroDB, SkipDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
++- Skip-time databases (IntroDB, SkipDB, TheIntroDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
+ - If you choose a folder of videos on a phone or tablet: names worked out from the file names go to Stremio's catalogue (Cinemeta) to find which titles they are. After that they're looked up like anything else you play: skip-time databases, image servers and, with your own key, TMDB. The videos themselves are never sent.
+ - TMDB, with your own key: IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
+ - OpenSubtitles' Stremio add-on and your subtitle add-ons, when you search for subtitles: the title's IMDb ID, with the season and episode.
+diff --git a/README.md b/README.md
+index b37d2fd..0ff0e3f 100644
+--- a/README.md
++++ b/README.md
+@@ -33,12 +33,13 @@ The same APKs install on Android phones and tablets (Android 7.1 or newer): open
+ - **Screens** fit an upright phone, a phone on its side and a tablet. Rows of buttons swipe sideways, and the player turns sideways by itself.
+ - **Getting around**: *Home*, *Search* and *Settings* along the bottom on an upright phone, down the left side on a tablet or a phone on its side. Menus slide up from the bottom on an upright phone.
+ - **Double-tap** the left or right of the picture to jump back or forward (the step is in *Menu › Controls & look*); further taps jump again.
++- **Pop-out player** (`PopOut.kt`, Android 8 or newer): leaving while something is playing carries on in Android's picture-in-picture window, with back, play/pause and forward (or *Skip*, or *Play next*) buttons. There's a button for it beside *Menu*, and *Menu › Playback › Pop out when you leave while it's playing* turns the automatic part off. Nothing pops out while paused, or while the kids timer or an age check has stopped it. Opening another video, or changing profile, closes the small window and keeps its place.
+ - **Touch replaces the remote**: tap the picture for the controls (with *Back* at the top left and *Menu* at the top right), tap the "Skipped…" message to undo a skip, press and hold a poster for its options, use − / + / Keep / Cancel for subtitle timing, audio sync and picture size, and hold the screen for 5 seconds to end the kids timer's lock.
+ - **Signing in** opens the web page with the code copied, instead of showing a QR code.
+ - **Videos on this device** (*Settings › Watching offline*): choose a folder with Android's own folder screen (no storage permission) and its films and episodes get a home screen row that works with no internet. Titles come from the file names; artwork, descriptions, skip times and age ratings are saved while online (`OnDevice.kt`, in the app's no-backup folder). Watching done offline is kept (`CatchUp.kt`) and sent to Stremio, Trakt, AniList or the home server later, unless something newer was watched since.
+ - **Left out**, because they only make sense with a TV or remote: screen edge margin, frame rate matching, *Type on your phone*, and what the remote's buttons do.
+ 
+-A TV isn't affected: everything touch-only is in `Touch.kt` and `PlayerTouch.kt`. It's tested on two simulated phones (Android 10 and 15) and a simulated tablet (Android 11), and is in use on one real tablet. It hasn't been tried on a real phone yet, nor with Stremio's own phone app handing over a video.
++A TV isn't affected: everything touch-only is in `Touch.kt`, `PlayerTouch.kt` and `PopOut.kt`. It's tested on two simulated phones (Android 10 and 15) and a simulated tablet (Android 11), and is in use on one real tablet. It hasn't been tried on a real phone yet, nor with Stremio's own phone app handing over a video.
+ 
+ ## Updates
+ 
+@@ -70,7 +71,7 @@ When an episode or film starts, Leapframe:
+ 
+ 1. works out the show, season and episode from the stream's title or file name (`S02E05`, `2x05`, `Show - 05`, or a season folder name), or a film's name and year (`Dune.Part.Two.2024`, `Oppenheimer (2023)`)
+ 2. finds its IMDb ID through Stremio's catalogue (Cinemeta), using a result only when its name is the same (and, for a film, its year is within one), because no skip times beat another show's (`TitleMatch.kt`). A show the catalogue lists under another name needs *Wrong show?* once, and so does a wrong match remembered from before 1.0.167
+-3. asks these at the same time, using each answer as it arrives, and tries again after 30 seconds, 2 minutes and 5 minutes if one can't be reached: **SkipDB** and **IntroDB** (free community databases, no account needed), plus **AniSkip** if *Anime skip times* is turned on (only for animation from Japan, going by Stremio's catalogue)
++3. asks these at the same time, using each answer as it arrives, and tries again after 30 seconds, 2 minutes and 5 minutes if one can't be reached: **SkipDB**, **IntroDB** and **TheIntroDB** (free community databases, no account needed; TheIntroDB is separate from IntroDB, and only fills in what none of the others have), plus **AniSkip** if *Anime skip times* is turned on (only for animation from Japan, going by Stremio's catalogue)
+ 
+ It then skips automatically, or shows a **Skip** button (press OK) if auto-skip is off. After a skip, **◀** within 6 seconds undoes it and puts you back where you were (the Skip button then stays, in case you change your mind). Two exceptions, both changeable in Menu ☰ › *Skipping*:
+ 
+@@ -293,7 +294,7 @@ After an update, a one-time *Handy shortcuts* card lists these in the player.
+ 
+ **Skip times**
+ 
+-- SkipDB, IntroDB and AniSkip are community databases: popular shows are well covered, dubbed or niche shows may not be. Mark the intro once and the rest of that show/season pack will use it.
++- SkipDB, IntroDB, TheIntroDB and AniSkip are community databases: popular shows are well covered, dubbed or niche shows may not be. Mark the intro once and the rest of that show/season pack will use it.
+ 
+ ## Size and speed
+ 
+@@ -340,7 +341,7 @@ Project layout (`app/src/main/java/com/skipper/player/`):
+ | `DiskCache.kt` | keeps show details and artwork for a while |
+ | `EpisodeParser.kt` | show / season / episode (or film / year) from titles and links |
+ | `Segment.kt` | a skip time (recap, intro, credits) |
+-| `SkipSources.kt` | SkipDB and IntroDB lookups |
++| `SkipSources.kt` | SkipDB, IntroDB and TheIntroDB lookups |
+ | `DeviceVideo.kt` | what this device's video chip can play, and picking sources that suit it |
+ | `TitleMatch.kt` | whether a catalogue's answer is really the show or film searched for |
+ | `OnDevice.kt`, `OwnScreens.kt` | videos on the device (phones and tablets): finding them, saving their details, screens |
+@@ -349,6 +350,7 @@ Project layout (`app/src/main/java/com/skipper/player/`):
+ | `Cinemeta.kt` | show and film search, episode lists |
+ | `Stremio.kt` | sign-in, your add-ons, streams for an episode or film |
+ | `StreamFault.kt` | explains a failed stream in plain words, and decides when to retry |
++| `PopOut.kt` | the small pop-out window on phones and tablets |
+ | `Touch.kt`, `PlayerTouch.kt` | phones and tablets: layouts, touch wording and touch buttons (none of it runs on a TV) |
+ | `StremioLibrary.kt` | updates Continue Watching and watched ticks in Stremio |
+ | `SignInDialog.kt` | Stremio sign-in: QR code for your phone, or email and password |
+@@ -422,10 +424,10 @@ Leapframe is free and every feature works without paying. If you'd like to help
+ 
+ ### Not affiliated, and no content included
+ 
+-Trademarks: all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
++Trademarks: all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, TheIntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
+ 
+ **Leapframe doesn't include, host or link to any films, series or streams.** It plays what your own Stremio add-ons and media server give it, using your own accounts. What you watch, whether you have the right to watch it, and following the terms of the services and add-ons you connect are up to you. Skip times come from community databases and can be wrong.
+ 
+ ### What it sends where
+ 
+-No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB and AniSkip (to look up skip times, with Jikan to match anime by name if anime skip times are on; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only. Videos in a folder you choose on a phone or tablet are never sent, only names worked out from the file names. Passwords are never stored; sign-ins, keys and addresses stay on the Fire TV and out of the Stremio backup, unless you turn on the encrypted locked copy.
++No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB, TheIntroDB and AniSkip (to look up skip times, with Jikan to match anime by name if anime skip times are on; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only. Videos in a folder you choose on a phone or tablet are never sent, only names worked out from the file names. Passwords are never stored; sign-ins, keys and addresses stay on the Fire TV and out of the Stremio backup, unless you turn on the encrypted locked copy.
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 38a3f91..4664870 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -84,6 +84,8 @@ android {
+     buildFeatures {
+         buildConfig = true
+     }
++    // The checks can open the app's real screens, on a pretend phone or TV
++    testOptions { unitTests.isIncludeAndroidResources = true }
+     lint {
+         abortOnError = false
+         checkReleaseBuilds = false
+diff --git a/app/src/justplayer/AndroidManifest.xml b/app/src/justplayer/AndroidManifest.xml
+index 8cc8ee5..a7264e4 100644
+--- a/app/src/justplayer/AndroidManifest.xml
++++ b/app/src/justplayer/AndroidManifest.xml
+@@ -6,6 +6,7 @@
+         <activity
+             android:name="com.brouken.player.PlayerActivity"
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
++            android:supportsPictureInPicture="true"
+             android:exported="true">
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW" />
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index bf83b41..4f0e3ea 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -60,6 +60,7 @@
+         <activity
+             android:name=".PlayerActivity"
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
++            android:supportsPictureInPicture="true"
+             android:exported="true">
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW" />
+diff --git a/app/src/main/assets/guide.md b/app/src/main/assets/guide.md
+index c573f40..25e5260 100644
+--- a/app/src/main/assets/guide.md
++++ b/app/src/main/assets/guide.md
+@@ -30,6 +30,7 @@ Phone and tablet support is new. If something doesn't fit or won't respond, plea
+ - **Jump back or forward**: tap twice on the left or right of the picture, and keep tapping to go further. It's 10 seconds a time unless you change it in **Menu › Controls & look**.
+ - **After a skip**, tap the message at the top to go back.
+ - **Subtitle timing, audio sync and picture size**: tap **−** and **+** (hold to go faster), then **Keep** or **Cancel**.
++- **Pop out**: go to another app or your home screen while something is playing and the video carries on in a small window you can drag around. The button to the left of **Menu** does the same, so you can look round Leapframe while you watch. The small window has buttons to pause and to jump back or forward; the last one turns into **Skip** when there's an intro or credits to skip, and intros still skip by themselves. Tap it, then the full-screen symbol, to come back. Its **✕** closes the video and keeps your place. If you'd rather videos stopped when you leave, turn off **Menu › Playback › Pop out when you leave while it's playing**. It needs Android 8 or newer, and a few low-memory phones don't have it.
+ - **While paused**, tap the **More like this** line to see similar titles.
+ - **Kids timer**: when time's up, a grown-up presses and holds the screen for 5 seconds.
+ ## Watching with no internet
+@@ -45,7 +46,7 @@ Settings that only make sense with a TV or a remote aren't shown there: the scre
+ Where this guide says to press **OK**, tap; where it says to hold **OK**, press and hold.
+ 
+ # Skipping
+-When something starts playing, Leapframe works out what it is and looks up its skip times in free online databases. Intros, recaps and credits are then skipped for you.
++When something starts playing, Leapframe works out what it is and looks up its skip times in free online databases (SkipDB, IntroDB and TheIntroDB). Intros, recaps and credits are then skipped for you.
+ - **Recaps** are skipped only if you watched the show recently. Coming back after a break, you get a **Skip** button instead, in case you want the reminder.
+ - **Film credits** get a **Skip credits** button instead of skipping by themselves, so you don't miss scenes during or after the credits.
+ - **Scenes after the credits** are marked on the progress bar when they're known, and *Skip credits* becomes *Skip to after-credits scene*.
+diff --git a/app/src/main/assets/licenses.txt b/app/src/main/assets/licenses.txt
+index 9fa573d..3d0d015 100644
+--- a/app/src/main/assets/licenses.txt
++++ b/app/src/main/assets/licenses.txt
+@@ -14,10 +14,10 @@ Portions of this software are copyright (C) The FreeType Project (www.freetype.o
+ DATA SERVICES (used with your own accounts or keys; not affiliated)
+ This product uses the TMDB API but is not endorsed or certified by TMDB.
+ Streaming availability ("Streaming on") is provided by JustWatch, through TMDB.
+-Skip times come from IntroDB, SkipDB and AniSkip (community data; may be wrong); catalogues, streams and your library come from Stremio and the add-ons you install; your own media comes from your Plex, Jellyfin or Emby server; Trakt, AniList and Jellyseerr / Overseerr are used only if you connect them.
++Skip times come from IntroDB, SkipDB, TheIntroDB and AniSkip (community data; may be wrong); catalogues, streams and your library come from Stremio and the add-ons you install; your own media comes from your Plex, Jellyfin or Emby server; Trakt, AniList and Jellyseerr / Overseerr are used only if you connect them.
+ 
+ TRADEMARKS
+-all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
++all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, TheIntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
+ 
+ NO WARRANTY
+ Leapframe is provided "as is", without warranty of any kind, express or implied. In no event shall the authors be liable for any claim, damages or other liability arising from its use (see sections 15 and 16 of the GPL below).
+diff --git a/app/src/main/assets/privacy.md b/app/src/main/assets/privacy.md
+index cf7600e..5782337 100644
+--- a/app/src/main/assets/privacy.md
++++ b/app/src/main/assets/privacy.md
+@@ -30,7 +30,7 @@ Leapframe only sends what each feature needs:
+ • Stremio (api.strem.io, link.stremio.com, Cinemeta) and the add-ons you install: your sign-in key, your library, progress and watched ticks (from the main profile, or a profile signed in with its own account), titles you search for, the name of what you're playing (worked out from the stream's title or file name, to find which show or film it is), and the IMDb ID of what you're looking at, to find streams and details.
+ • Your streaming or debrid services, through the links your add-ons provide: the video requests themselves. If "Preload the next episode" is on, the next episode's link is opened about 5 minutes early.
+ • Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
+-• Skip-time databases (IntroDB, SkipDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
++• Skip-time databases (IntroDB, SkipDB, TheIntroDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
+ • If you choose a folder of videos on a phone or tablet: names worked out from the file names go to Stremio's catalogue (Cinemeta) to find which titles they are. After that they're looked up like anything else you play: skip-time databases, image servers and, with your own key, TMDB. The videos themselves are never sent.
+ • TMDB, with your own key: IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
+ • OpenSubtitles' Stremio add-on and your subtitle add-ons, when you search for subtitles: the title's IMDb ID, with the season and episode.
+diff --git a/app/src/main/java/com/skipper/player/About.kt b/app/src/main/java/com/skipper/player/About.kt
+index 4e0947f..ce79b48 100644
+--- a/app/src/main/java/com/skipper/player/About.kt
++++ b/app/src/main/java/com/skipper/player/About.kt
+@@ -22,7 +22,7 @@ object About {
+             |
+             |Leapframe doesn't include, host or link to any films, series or streams: you bring your own accounts, add-ons and media, and following their terms is up to you. Skip times come from community databases and can be wrong.
+             |
+-            |All product names and brands mentioned in Leapframe (Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, AniSkip, Just Player, YouTube, Netflix, Fire TV, Amazon and others) belong to their owners and are used only to say what it works with. Leapframe isn't affiliated with or endorsed by any of them.${if (a.packageName == "com.brouken.player") "\n\nThis version uses Just Player's app ID only so that Stremio's Just Player option opens it. It isn't Just Player and isn't made or endorsed by its developer." else ""}
++            |All product names and brands mentioned in Leapframe (Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, TheIntroDB, AniSkip, Just Player, YouTube, Netflix, Fire TV, Amazon and others) belong to their owners and are used only to say what it works with. Leapframe isn't affiliated with or endorsed by any of them.${if (a.packageName == "com.brouken.player") "\n\nThis version uses Just Player's app ID only so that Stremio's Just Player option opens it. It isn't Just Player and isn't made or endorsed by its developer." else ""}
+             |
+             |Privacy: no ads, tracking or analytics. Sign-ins, keys and addresses stay on this Fire TV, unless you turn on the encrypted locked copy. The full privacy policy is in Settings › Help & about › Privacy policy.
+             |
+diff --git a/app/src/main/java/com/skipper/player/OnDevice.kt b/app/src/main/java/com/skipper/player/OnDevice.kt
+index 8c73af0..77995c4 100644
+--- a/app/src/main/java/com/skipper/player/OnDevice.kt
++++ b/app/src/main/java/com/skipper/player/OnDevice.kt
+@@ -325,8 +325,8 @@ object OnDevice {
+         for (v in videos.filter { (it.imdb != null && now - it.timesAt > 7 * DAY) || it.durationMs == 0L }.sortedBy { it.timesAt }.take(80)) {
+             val length = v.durationMs.takeIf { it > 0 } ?: length(store.app, v.uri)
+             val id = v.imdb
+-            val sources = (if (id != null) SkipSources.sources(id, v.season, v.episode, length) else emptyList()) +
+-                (if (id != null && store.animeLookups && !v.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, v.info, length) }) else emptyList())
++            val anime = if (id != null && store.animeLookups && !v.movie) SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, v.info, length) } else null
++            val sources = SkipSources.sources(id, v.season, v.episode, length, anime)
+             val a = SkipSources.fetch(sources)
+             if (a.failed.isNotEmpty() && !Net.online(store.app)) break
+             change(v.uri) { it.copy(
+diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+index 8c15cc1..8284be0 100644
+--- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
++++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+@@ -61,7 +61,7 @@ import kotlin.math.roundToInt
+ 
+ /**
+  * The video player Stremio opens.
+- *  - Skip times come automatically from SkipDB / IntroDB (and AniSkip for anime, if turned on).
++ *  - Skip times come automatically from SkipDB / IntroDB / TheIntroDB (and AniSkip for anime, if turned on).
+  *  - Menu ☰ lets you fix a time that's missing or in the wrong place, switch source, set a sleep timer, etc.
+  *  - When an episode ends, it plays the next one through your own Stremio add-ons.
+  */
+@@ -107,7 +107,7 @@ open class PlayerActivity : Activity() {
+ 
+     internal var episodeSegments: List<Segment> = emptyList()   // yours, this episode
+     internal var showSegments: List<Segment> = emptyList()      // yours, whole show
+-    internal var onlineSegments: List<Segment> = emptyList()    // SkipDB / IntroDB / AniSkip
++    internal var onlineSegments: List<Segment> = emptyList()    // SkipDB / IntroDB / AniSkip / TheIntroDB
+     internal var chapterSegments: List<Segment> = emptyList()   // from chapters named Intro, Recap, Credits…
+     internal var onlineStatus = "not checked yet"
+     internal var lookupGeneration = 0
+@@ -194,6 +194,8 @@ open class PlayerActivity : Activity() {
+     internal var mediaSession: androidx.media3.session.MediaSession? = null
+     internal var assHandler: io.github.peerless2012.ass.media.AssHandler? = null
+     internal var assView: View? = null
++    /** The small window on a phone or tablet. Always null on a TV. */
++    internal var popOut: PopOut? = null
+     internal var kidsView: View? = null
+     internal var kidsBar: android.widget.ProgressBar? = null
+     internal var kidsSheet: Sheet? = null
+@@ -252,6 +254,7 @@ open class PlayerActivity : Activity() {
+     internal val ticker = object : Runnable {
+         override fun run() {
+             tick()
++            popOut?.update()
+             handler.postDelayed(this, 400)
+         }
+     }
+@@ -273,6 +276,7 @@ open class PlayerActivity : Activity() {
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
++        val left = PopOut.makeWay()   // a video still in the small window
+         Theme.register(this)
+         DiskCache.init(this)
+         setContentView(R.layout.activity_player)
+@@ -344,6 +348,8 @@ open class PlayerActivity : Activity() {
+         applyBedtime(announce = true)
+         setUpScrubPreview()
+ 
++        // The same video again: from where the small window had got to, which the home screen may not know yet
++        left?.takeIf { it.key == resumeKey() && it.positionMs > 0 }?.let { intent.putExtra("position", it.positionMs) }
+         beginAgeCheck()
+         startPlayer(uri, if (intent.getBooleanExtra("skipplayer.fromStart", false)) 0L else null)
+         announceEpisode()
+@@ -583,6 +589,7 @@ open class PlayerActivity : Activity() {
+ 
+             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                 updatePauseInfo()
++                popOut?.update()
+                 if (Together.code != null && System.currentTimeMillis() > applyingRemote) Together.send(if (playWhenReady) "play" else "pause", player?.currentPosition ?: 0)
+             }
+ 
+@@ -929,7 +936,7 @@ open class PlayerActivity : Activity() {
+      * picture bigger than the screen (edges cropped), which also fills black bars that are part of the video.
+      */
+     internal fun applyPictureMode(mode: Int = effPicture()) {
+-        val m = mode.coerceIn(0, pictureZoom.size - 1)
++        val m = if (popOut?.small == true) 0 else mode.coerceIn(0, pictureZoom.size - 1)
+         playerView.resizeMode = when (m) {
+             1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+             2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+@@ -1264,8 +1271,8 @@ open class PlayerActivity : Activity() {
+                 if (ageHold && retry == 0) finishAgeCheck(id)
+             }
+             if (id != null) loadDetails(id, ep) { post(it) }
+-            val sources = (if (id != null) SkipSources.sources(id, ep.season, ep.episode, dur) else emptyList()) +
+-                (if (store.animeLookups && !ep.movie) listOf(SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, ep, dur) }) else emptyList())
++            val anime = if (store.animeLookups && !ep.movie) SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, ep, dur) } else null
++            val sources = SkipSources.sources(id, ep.season, ep.episode, dur, anime)
+             val answer = SkipSources.fetch(sources) { a -> post { useOnline(a) } }
+             val failed = (if (searchFailed != null) listOf("Stremio's catalogue") else emptyList()) + answer.failed
+             if (failed.isNotEmpty() && retry == 0)
+@@ -2579,7 +2586,7 @@ open class PlayerActivity : Activity() {
+     internal fun updatePauseInfo() {
+         val p = player
+         val show = p != null && store.pauseInfo && !p.playWhenReady && p.playbackState == Player.STATE_READY &&
+-            adjuster == null && frameEdit == null && pendingNext == null &&
++            adjuster == null && frameEdit == null && pendingNext == null && popOut?.small != true &&
+             !(Touch.on(this) && playerView.isControllerFullyVisible)   // no room for both on a phone: tap to hide the controls
+         val scrim = findViewById<View>(R.id.pause_scrim)
+         if (!show) {
+@@ -2805,8 +2812,44 @@ open class PlayerActivity : Activity() {
+         }, 6000)
+     }
+ 
++    override fun onUserLeaveHint() {
++        super.onUserLeaveHint()
++        popOut?.leaving()
++    }
++
++    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
++        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
++        popOut?.changed(isInPictureInPictureMode)
++    }
++
++    override fun onPause() {
++        super.onPause()
++        popOut?.onPause()
++    }
++
++    override fun onResume() {
++        super.onResume()
++        popOut?.onResume()
++    }
++
++    /** Another video is opening while this one is in the small window: saves its place and lets go of everything now. */
++    internal fun closeForAnother() {
++        saveResumePosition()
++        syncOnExit()
++        handler.removeCallbacksAndMessages(null)
++        endMediaSession()
++        playerView.player = null
++        player?.release()
++        player = null
++        releaseAss()
++        // Stremio gets no place from this one: it would take it for the video that's opening
++        setResult(RESULT_CANCELED)
++        finish()
++    }
++
+     override fun onStart() {
+         super.onStart()
++        popOut?.onStart()
+         onScreen = true
+         if (goOnWhenShown != null) handler.postDelayed(goOn, 700)   // once there's a surface again
+         RemoteServer.handler = remoteHandler
+@@ -2838,10 +2881,12 @@ open class PlayerActivity : Activity() {
+         lastTickAt = 0
+         // Keep a copy of skip fixes, resume points and settings in your Stremio account
+         Thread { Backup.uploadIfChanged(store) }.start()
++        popOut?.onStop()
+     }
+ 
+     override fun onDestroy() {
+         super.onDestroy()
++        popOut?.release()
+         handler.removeCallbacksAndMessages(null)
+         HeadStart.cancel()
+         previewPool.execute { try { retriever?.release() } catch (e: Exception) { } }
+@@ -2887,11 +2932,12 @@ open class PlayerActivity : Activity() {
+     /** A message that can wait its turn, so it doesn't replace one like "◀ to undo". */
+     internal fun toastWhenQuiet(msg: String, ms: Long, delayMs: Long) {
+         handler.postDelayed({
+-            if (toastView.visibility == View.VISIBLE || Sheet.top() != null) toastWhenQuiet(msg, ms, 5000) else toast(msg, ms)
++            if (toastView.visibility == View.VISIBLE || Sheet.top() != null || popOut?.small == true) toastWhenQuiet(msg, ms, 5000) else toast(msg, ms)
+         }, delayMs)
+     }
+ 
+     internal fun toast(msg: String, ms: Long = 2500) {
++        popOut?.let { if (it.small) { it.noteToast(msg, ms); return } }
+         // A menu covers half the screen and dims the rest, so the message goes on the menu
+         Sheet.top()?.let { it.say(msg, max(ms, 4000L)); return }
+         toastView.text = Touch.words(this, msg)
+diff --git a/app/src/main/java/com/skipper/player/PlayerExtras.kt b/app/src/main/java/com/skipper/player/PlayerExtras.kt
+index afd9119..fa52ea4 100644
+--- a/app/src/main/java/com/skipper/player/PlayerExtras.kt
++++ b/app/src/main/java/com/skipper/player/PlayerExtras.kt
+@@ -172,6 +172,7 @@ internal fun PlayerActivity.switchToLighterSource() {
+ }
+ 
+ internal fun PlayerActivity.showSaver() {
++    if (popOut?.small == true) return
+     val root = findViewById<ViewGroup>(android.R.id.content) ?: return
+     val ep = info
+     val box = FrameLayout(this).apply { setBackgroundColor(Color.BLACK); alpha = 0f }
+diff --git a/app/src/main/java/com/skipper/player/PlayerMenu.kt b/app/src/main/java/com/skipper/player/PlayerMenu.kt
+index e300234..8119e85 100644
+--- a/app/src/main/java/com/skipper/player/PlayerMenu.kt
++++ b/app/src/main/java/com/skipper/player/PlayerMenu.kt
+@@ -167,7 +167,7 @@ internal fun PlayerActivity.showMenu(startAt: Int = 0) {
+         undone?.takeIf { ep != null && mk == null && System.currentTimeMillis() - undoneAt < 180_000 }?.let { seg ->
+             m.page("Fix the ${Segment.label(seg.type).lowercase()} skip you undid  ›") { showWrongSkip(seg) { showMenu() } }
+         }
+-        update?.let { u -> m.add("Install update (v${u.versionName})", closes = true) { Updater.downloadAndInstall(this, u) { msg -> toast(msg, 6000) } } }
++        update?.let { u -> m.add("Install update (v${u.versionName})", closes = true) { popOut?.installing(); Updater.downloadAndInstall(this, u) { msg -> toast(msg, 6000) } } }
+         if (resumedFrom > 0) m.add("Start from the beginning", closes = true) { player?.seekTo(0); resumedFrom = 0 }
+         if (ep != null && !ep.movie && imdbId != null) m.add("Episodes  ›", closes = true) { showEpisodeGuide(ep.season) }
+         if (chapters.size >= 2) {
+@@ -541,6 +541,7 @@ internal fun PlayerActivity.showTogetherMenu(back: () -> Unit) {
+ internal fun PlayerActivity.showSettingsMenu(startAt: Int, back: () -> Unit) {
+     menuPage("Playback", startAt, back, subtitle = "Autoplay, pausing, the screensaver and the kids timer") { m ->
+         m.add("Play the next episode or film automatically: ${onOff(store.autoNext)}") { store.autoNext = !store.autoNext }
++        if (popOut != null) m.add("Pop out when you leave while it's playing: ${onOff(store.popOutOnLeave)}") { store.popOutOnLeave = !store.popOutOnLeave; popOut?.update() }
+         m.add("Ask \"Still watching?\" after 3 episodes: ${onOff(store.askStillWatching)}") { store.askStillWatching = !store.askStillWatching }
+         m.add("Details and \"Ends at\" when paused: ${onOff(store.pauseInfo)}") {
+             store.pauseInfo = !store.pauseInfo
+diff --git a/app/src/main/java/com/skipper/player/PlayerTouch.kt b/app/src/main/java/com/skipper/player/PlayerTouch.kt
+index 2ad7ca4..555cbad 100644
+--- a/app/src/main/java/com/skipper/player/PlayerTouch.kt
++++ b/app/src/main/java/com/skipper/player/PlayerTouch.kt
+@@ -27,6 +27,7 @@ internal fun PlayerActivity.setUpTouch() {
+         it.setPaddingRelative(Ui.dp(this, 32 + 18) + back.measuredWidth, it.paddingTop, it.paddingEnd, it.paddingBottom)
+     }
+ 
++    popOut = PopOut.create(this)
+     doubleTapToJump()
+ 
+     // "Skipped intro · Tap here to undo"
+@@ -94,6 +95,7 @@ private fun PlayerActivity.doubleTapToJump() {
+ internal fun PlayerActivity.touchControlsChanged(visible: Boolean) {
+     if (!Touch.on(this)) return
+     findViewById<View>(R.id.back_button).visibility = if (visible) View.VISIBLE else View.GONE
++    popOut?.controls(visible)
+     if (visible && PauseMore.expanded) collapsePauseMore(focusPlay = false)
+     handler.postDelayed({ if (!isFinishing) updatePauseInfo() }, 350)   // once they've finished fading
+ }
+diff --git a/app/src/main/java/com/skipper/player/PopOut.kt b/app/src/main/java/com/skipper/player/PopOut.kt
+new file mode 100644
+index 0000000..310cfb3
+--- /dev/null
++++ b/app/src/main/java/com/skipper/player/PopOut.kt
+@@ -0,0 +1,332 @@
++package com.skipper.player
++
++import android.app.AppOpsManager
++import android.app.PendingIntent
++import android.app.PictureInPictureParams
++import android.app.RemoteAction
++import android.content.BroadcastReceiver
++import android.content.Context
++import android.content.Intent
++import android.content.IntentFilter
++import android.content.pm.PackageManager
++import android.graphics.Color
++import android.graphics.Rect
++import android.graphics.drawable.Icon
++import android.net.Uri
++import android.os.Build
++import android.util.Rational
++import android.view.Gravity
++import android.view.View
++import android.view.ViewGroup
++import android.widget.FrameLayout
++import android.widget.TextView
++import androidx.annotation.RequiresApi
++import androidx.core.content.ContextCompat
++import androidx.media3.common.Player
++import java.lang.ref.WeakReference
++
++/**
++ * The pop-out player on a phone or tablet: the video carries on in a corner of the screen while you use
++ * other apps, or the rest of Leapframe (Android's picture-in-picture). It pops out by itself when you
++ * leave while something is playing, or with the button beside Menu.
++ *
++ * A player only has one of these where [supported] says so, which is never on a TV: there [PlayerActivity.popOut]
++ * is null, and nothing in this file runs.
++ */
++@RequiresApi(26)
++internal class PopOut private constructor(private val a: PlayerActivity) {
++
++    /** The video is in its small window now. */
++    var small = false
++        private set
++    private var hold = false
++
++    private val button: View
++    private val note: TextView
++    private var started = false
++    private var resumed = false
++    /** Out of the small window, but not back on the full screen yet: closed, unless that comes next. */
++    private var between = false
++    /** Menus and questions that came up while small: there's no room for them, so they wait. */
++    private val waiting = mutableListOf<() -> Unit>()
++    /** The last message, in case it says why the video stopped. */
++    private var lastToast: Pair<String, Long>? = null
++    private var set: Setup? = null
++    private val action = "${a.packageName}.popout.${System.identityHashCode(this)}"
++
++    private val taps = object : BroadcastReceiver() {
++        override fun onReceive(c: Context, i: Intent) = press(i.getIntExtra("do", -1))
++    }
++
++    init {
++        val safe = a.findViewById<FrameLayout>(R.id.safe_area)
++        val menu = a.findViewById<View>(R.id.menu_button)
++        menu.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
++        val size = maxOf(menu.measuredHeight, Ui.dp(a, 40))
++        button = Ui.round(a, R.drawable.ic_sp_popout, "Pop out") { popOut() }.apply { visibility = View.GONE }
++        val beside = menu.layoutParams as FrameLayout.LayoutParams
++        safe.addView(button, safe.indexOfChild(menu), FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.END).apply {
++            topMargin = beside.topMargin - (size - menu.measuredHeight) / 2
++            marginEnd = beside.marginEnd + menu.measuredWidth + Ui.dp(a, 10)
++        })
++        // The title and clock move along to make room for it
++        a.findViewById<View>(androidx.media3.ui.R.id.exo_top_controls)?.let {
++            it.setPaddingRelative(it.paddingStart, it.paddingTop, it.paddingEnd + size + Ui.dp(a, 10), it.paddingBottom)
++        }
++        note = TextView(a).apply {
++            textSize = 13f
++            setTextColor(Color.WHITE)
++            gravity = Gravity.CENTER
++            val pad = Ui.dp(a, 12)
++            setPadding(pad, pad, pad, pad)
++            visibility = View.GONE
++        }
++        a.findViewById<ViewGroup>(android.R.id.content).addView(note,
++            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
++        // Zoomed pictures are sized from the window, so they're worked out again whenever its size changes
++        a.playerView.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
++            if (r - l != or - ol || b - t != ob - ot) a.playerView.post { if (!a.isDestroyed) a.applyPictureMode() }
++        }
++        ContextCompat.registerReceiver(a, taps, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
++    }
++
++    // ---------- going in and out ----------
++
++    /** Something is playing (or the next episode is about to), and nothing on screen needs an answer first. */
++    private fun playing(): Boolean {
++        val p = a.player ?: return false
++        if (a.isFinishing || a.kidsLocked || a.ageHold || a.adjuster != null || p.playerError != null) return false
++        if (a.findingNext || a.pendingNext != null) return !a.stillWatching && !a.waitForOk
++        return p.playWhenReady && (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING)
++    }
++
++    private fun byItself() = !hold && a.store.popOutOnLeave && playing()
++
++    /** You're going to another app. Android 12 and newer do this by themselves, from what [update] told them. */
++    fun leaving() {
++        if (Build.VERSION.SDK_INT < 31 && !small && byItself()) enter()
++    }
++
++    private fun enter(): Boolean = try { a.enterPictureInPictureMode(params(setup())) } catch (e: Exception) { false }
++
++    /** The button. */
++    private fun popOut() {
++        if (enter()) return
++        if (allowed()) { a.toast("Android couldn't open the small window just now.", 4000); return }
++        Sheet.message(a, "Picture-in-picture is off", "Android's settings don't let Leapframe show a video in a small window. Turn on Allow picture-in-picture, then come back.",
++            eyebrow = "Pop out", buttons = listOf(
++                "Open the setting" to {
++                    try { a.startActivity(Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", Uri.parse("package:${a.packageName}"))) }
++                    catch (e: Exception) { a.toast("It's in Android's settings, under Apps › Leapframe › Picture-in-picture.", 6000) }
++                },
++                "Not now" to {},
++            ))
++    }
++
++    @Suppress("DEPRECATION")
++    private fun allowed(): Boolean = try {
++        (a.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager)
++            .checkOpNoThrow(AppOpsManager.OPSTR_PICTURE_IN_PICTURE, android.os.Process.myUid(), a.packageName) == AppOpsManager.MODE_ALLOWED
++    } catch (e: Exception) { true }
++
++    /** Android moved the video into its small window, or out of it. */
++    fun changed(isSmall: Boolean) {
++        if (isSmall == small) return
++        small = isSmall
++        if (isSmall) {
++            current = WeakReference(a)
++            between = false
++            lastToast = null
++            Sheet.closeFor(a)
++            a.hideSaver()
++            a.hidePauseInfoNow()
++            a.hidePauseMore()
++            a.playerView.useController = false
++            a.findViewById<View>(R.id.safe_area).visibility = View.GONE
++            a.applyPictureMode()
++            update()
++            return
++        }
++        if (current?.get() === a) current = null
++        if (!started) { a.finishWithResult(); return }   // its Close button
++        between = !resumed
++        a.findViewById<View>(R.id.safe_area).visibility = View.VISIBLE
++        a.playerView.useController = true
++        a.applyPictureMode()
++        a.updatePauseInfo()
++        update()
++        if (resumed) catchUp()
++    }
++
++    /** Android's installer is about to open: that isn't leaving to do something else. */
++    fun installing() { hold = true; update() }
++
++    fun onStart() { started = true }
++    fun onPause() { resumed = false }
++    fun onResume() {
++        resumed = true
++        between = false
++        hold = false
++        if (!small) catchUp()
++    }
++
++    /** Called once the player has saved its place. Locking the screen comes here too, and the small window is back afterwards. */
++    fun onStop() {
++        started = false
++        if (between) { between = false; a.finishWithResult() }
++    }
++
++    fun release() {
++        if (current?.get() === a) current = null
++        waiting.clear()
++        try { a.unregisterReceiver(taps) } catch (e: Exception) { }
++    }
++
++    /** Shows what had to wait for the full screen. */
++    private fun catchUp() {
++        lastToast?.let { (s, ms) -> if (a.player?.playerError != null) a.toast(s, ms) }
++        lastToast = null
++        val now = waiting.toList()
++        waiting.clear()
++        now.forEach { it() }
++        update()
++    }
++
++    /** Keeps a menu or question for the full screen. False when it can be shown now. */
++    fun later(show: () -> Unit): Boolean {
++        if (!small) return false
++        waiting += show
++        update()
++        return true
++    }
++
++    /** Messages don't fit either. */
++    fun noteToast(s: String, ms: Long) { lastToast = s to ms }
++
++    fun controls(visible: Boolean) { button.visibility = if (visible) View.VISIBLE else View.GONE }
++
++    // ---------- what the small window shows ----------
++
++    /** Tells Android how the small window should look now: its shape, its buttons, and whether leaving opens it. Every tick. */
++    fun update() {
++        if (a.isFinishing || a.isDestroyed) return
++        if (small) showNote() else note.visibility = View.GONE
++        val now = setup()
++        if (now == set) return
++        try { a.setPictureInPictureParams(params(now)); set = now } catch (e: Exception) { }
++    }
++
++    /** A few words over the picture when it isn't simply playing. */
++    private fun showNote() {
++        val next = a.pendingNext?.first
++        val s = when {
++            a.kidsLocked -> "Time's up!"
++            a.ageHold -> "Open Leapframe to carry on"
++            waiting.isNotEmpty() -> "Open Leapframe to carry on"
++            a.player?.playerError != null && !a.switchingSource -> "This stopped playing. Open Leapframe to see why."
++            next != null && a.stillWatching -> "Still watching?"
++            next != null -> (if (next.season > 0) "Up next: S${next.season} E${next.episode}" else "Up next: ${next.title ?: "the next film"}") +
++                if (a.waitForOk) "" else "\nin ${a.countdown}"
++            a.findingNext -> "Finding the next episode…"
++            else -> null
++        }
++        note.visibility = if (s == null) View.GONE else View.VISIBLE
++        if (s == null) return
++        if (note.text.toString() != s) note.text = s
++        // Nothing of the picture may show while an age check or the kids timer has stopped it
++        note.setBackgroundColor(if (a.kidsLocked || a.ageHold) Color.rgb(8, 10, 16) else Color.argb(150, 0, 0, 0))
++        note.bringToFront()
++    }
++
++    private data class Setup(val shape: Pair<Int, Int>, val from: Rect?, val byItself: Boolean, val buttons: List<Button>)
++    private data class Button(val id: Int, val icon: Int, val name: String)
++
++    private fun setup(): Setup {
++        val v = a.player?.videoSize
++        val from = if (small) null else Rect().takeIf { a.playerView.videoSurfaceView?.getGlobalVisibleRect(it) == true }
++        return Setup(shape(v?.width ?: 0, v?.height ?: 0, v?.pixelWidthHeightRatio ?: 1f), from, byItself(), buttons())
++    }
++
++    private fun buttons(): List<Button> {
++        if (a.kidsLocked || a.ageHold) return emptyList()
++        if (a.pendingNext != null) return listOf(Button(NEXT, R.drawable.ic_sp_next, "Play next"))
++        val step = seconds()
++        val segment = a.activeSegment?.takeIf { a.skipButton.visibility == View.VISIBLE }
++        return listOf(
++            Button(BACK, R.drawable.ic_sp_back, "Back $step seconds"),
++            if (a.player?.playWhenReady == true) Button(PLAY, R.drawable.ic_sp_pause, "Pause") else Button(PLAY, R.drawable.ic_sp_play, "Play"),
++            if (segment != null) Button(SKIP, R.drawable.ic_sp_next, "Skip ${Segment.label(segment.type)}")
++            else Button(ON, R.drawable.ic_sp_forward, "Forward $step seconds"),
++        )
++    }
++
++    private fun seconds() = a.store.seekStep.coerceIn(5, 60)
++
++    private fun params(s: Setup): PictureInPictureParams = PictureInPictureParams.Builder()
++        .setAspectRatio(Rational(s.shape.first, s.shape.second))
++        .setSourceRectHint(s.from)
++        .setActions(s.buttons.take(a.maxNumPictureInPictureActions).map { b ->
++            val tap = PendingIntent.getBroadcast(a, b.id, Intent(action).setPackage(a.packageName).putExtra("do", b.id),
++                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
++            RemoteAction(Icon.createWithResource(a, b.icon), b.name, b.name, tap)
++        })
++        .apply { if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(s.byItself).setSeamlessResizeEnabled(true) }
++        .build()
++
++    /** One of the small window's buttons. */
++    private fun press(id: Int) {
++        val p = a.player ?: return
++        if (a.kidsLocked || a.ageHold) return
++        if (a.pendingNext == null) a.autoEpisodesInRow = 0   // still here
++        when (id) {
++            BACK -> a.quickSeek(-seconds() * 1000L)
++            ON -> a.quickSeek(seconds() * 1000L)
++            PLAY -> if (p.playWhenReady && p.playbackState != Player.STATE_IDLE) p.pause() else {
++                if (p.playbackState == Player.STATE_IDLE) p.prepare()
++                p.play()
++            }
++            SKIP -> a.activeSegment?.let { a.doSkip(it) }
++            NEXT -> a.pendingNext?.let { (ref, option) -> a.playNext(ref, option) }
++        }
++        update()
++    }
++
++    /** What was playing in the small window when something else took over, and how far in. */
++    class Left(val key: String, val positionMs: Long)
++
++    companion object {
++        private const val BACK = 1
++        private const val PLAY = 2
++        private const val ON = 3
++        private const val SKIP = 4
++        private const val NEXT = 5
++
++        /** The player that's in the small window, if there is one. */
++        private var current: WeakReference<PlayerActivity>? = null
++
++        fun supported(c: Context) = Build.VERSION.SDK_INT >= 26 && Touch.on(c) &&
++            c.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
++
++        fun create(a: PlayerActivity): PopOut? = if (supported(a)) PopOut(a) else null
++
++        /**
++         * Closes the small window because another video is opening, or someone else is taking over. Its place is
++         * saved, and its video chip is let go straight away: many phones and tablets can't run two at once.
++         */
++        fun makeWay(): Left? {
++            val a = current?.get() ?: return null
++            current = null
++            if (a.isFinishing || a.isDestroyed) return null
++            val left = a.player?.let { Left(a.resumeKey(), it.currentPosition) }
++            a.closeForAnother()
++            return left
++        }
++
++        /** The video's shape as width to height. Android only allows windows up to 2.39 times as long as they're wide. */
++        fun shape(width: Int, height: Int, pixelRatio: Float): Pair<Int, Int> {
++            if (width <= 0 || height <= 0) return 16 to 9
++            val r = (width * (if (pixelRatio > 0f) pixelRatio else 1f) / height).coerceIn(1 / 2.38f, 2.38f)
++            return Math.round(r * 1000) to 1000
++        }
++    }
++}
+diff --git a/app/src/main/java/com/skipper/player/Profiles.kt b/app/src/main/java/com/skipper/player/Profiles.kt
+index 8649ca0..06d5dd5 100644
+--- a/app/src/main/java/com/skipper/player/Profiles.kt
++++ b/app/src/main/java/com/skipper/player/Profiles.kt
+@@ -125,6 +125,7 @@ object Profiles {
+     fun switchTo(a: Activity, store: SkipStore, id: String) {
+         if (id == store.profileId) return
+         val go = {
++            PopOut.makeWay()   // what's in the small window belongs to the profile being left
+             global(a).edit().putString("current", id).commit()
+             Parental.unlockedUntil = 0
+             Theme.reload(a)
+@@ -212,6 +213,7 @@ object Profiles {
+                 eyebrow = "Profiles", buttons = listOf(
+                     "Keep it" to back,
+                     "Delete it" to {
++                        PopOut.makeWay()
+                         delete(a, p.id)
+                         Theme.reload(a)
+                         say("Profile \"${p.name}\" deleted.")
+diff --git a/app/src/main/java/com/skipper/player/Segment.kt b/app/src/main/java/com/skipper/player/Segment.kt
+index 7246dbf..1651d96 100644
+--- a/app/src/main/java/com/skipper/player/Segment.kt
++++ b/app/src/main/java/com/skipper/player/Segment.kt
+@@ -12,7 +12,7 @@ data class Segment(
+     val start: Long,
+     val end: Long,
+     val fromEnd: Boolean,
+-    val source: String,      // "yours", "SkipDB", "IntroDB" or "AniSkip"
++    val source: String,      // "yours", "SkipDB", "IntroDB", "AniSkip" or "TheIntroDB"
+ ) {
+     fun resolve(durationMs: Long): Segment? {
+         if (!fromEnd) {
+diff --git a/app/src/main/java/com/skipper/player/Sheet.kt b/app/src/main/java/com/skipper/player/Sheet.kt
+index b2a0612..958dc4a 100644
+--- a/app/src/main/java/com/skipper/player/Sheet.kt
++++ b/app/src/main/java/com/skipper/player/Sheet.kt
+@@ -171,7 +171,7 @@ class Sheet private constructor(private val a: Activity) : Dialog(a, android.R.s
+     private var onBack: (() -> Unit)? = null
+     private var picked = false
+     /** On an upright phone a menu slides up from the bottom, within reach of a thumb. */
+-    private val fromBottom = Touch.narrow(a)
++    private val fromBottom = Touch.narrow(a) && (a as? PlayerActivity)?.popOut?.small != true
+ 
+     init {
+         scrim.apply {
+@@ -327,6 +327,8 @@ class Sheet private constructor(private val a: Activity) : Dialog(a, android.R.s
+     private fun slideIn(focus: View?) {
+         // A lookup that finishes just after you've left the screen must not open a menu on it (that crashes)
+         if (a.isFinishing || a.isDestroyed) return
++        // No room for it while the video is in its small window
++        if ((a as? PlayerActivity)?.popOut?.later { slideIn(focus) } == true) return
+         Theme.applyTo(window?.decorView ?: panel)
+         open.remove(this)
+         open.add(this)
+diff --git a/app/src/main/java/com/skipper/player/SkipSources.kt b/app/src/main/java/com/skipper/player/SkipSources.kt
+index e28bba0..f5d0735 100644
+--- a/app/src/main/java/com/skipper/player/SkipSources.kt
++++ b/app/src/main/java/com/skipper/player/SkipSources.kt
+@@ -6,9 +6,10 @@ import java.util.concurrent.FutureTask
+ import java.util.concurrent.LinkedBlockingQueue
+ 
+ /**
+- * Community skip-time databases, looked up by IMDb ID + season + episode. Both are free and need no key.
++ * Community skip-time databases, looked up by IMDb ID + season + episode. All are free and need no key.
+  *  - SkipDB  (api.skipdb.tv): intro, recap, outro (credits); times in ms
+  *  - IntroDB (api.introdb.app): intro (and others if present); times in seconds
++ *  - TheIntroDB (api.theintrodb.org, no relation to IntroDB): intro, recap, credits; lists, times in ms
+  * They're asked at the same time and each answer is used as it arrives. When two have the same type,
+  * the earlier one in the list wins, whichever answered first.
+  */
+@@ -20,10 +21,15 @@ object SkipSources {
+     /** What's known so far. [failed]: databases that couldn't be reached, as opposed to having no times. */
+     data class Answer(val segments: List<Segment>, val failed: List<String>, val done: Boolean)
+ 
+-    /** The databases for one video. For a film, pass season = 0 and episode = 0. */
+-    fun sources(imdb: String, season: Int, episode: Int, durationMs: Long): List<Source> = listOf(
+-        Source("SkipDB") { skipDb(imdb, season, episode, durationMs) },
+-        Source("IntroDB") { introDbOnce(imdb, season, episode) },
++    /**
++     * The databases for one video. For a film, pass season = 0 and episode = 0.
++     * [anime] (AniSkip, if it's on) goes before TheIntroDB, which only fills in what the others don't have.
++     */
++    fun sources(imdb: String?, season: Int, episode: Int, durationMs: Long, anime: Source? = null): List<Source> = listOfNotNull(
++        imdb?.let { Source("SkipDB") { skipDb(it, season, episode, durationMs) } },
++        imdb?.let { Source("IntroDB") { introDbOnce(it, season, episode) } },
++        anime,
++        imdb?.let { Source("TheIntroDB") { theIntroDb(it, season, episode, durationMs) } },
+     )
+ 
+     /**
+@@ -59,6 +65,7 @@ object SkipSources {
+         for (attempt in 1..2) {
+             try { return s.ask() } catch (e: Exception) {
+                 if (hasNoTimes(e)) return emptyList()
++                if (e.message?.startsWith("HTTP 429") == true) return null   // asked too often: leave it alone for now
+                 if (attempt == 1) try { Thread.sleep(retryAfterMs) } catch (i: InterruptedException) { return null }
+             }
+         }
+@@ -108,6 +115,30 @@ object SkipSources {
+         return parse(j.optJSONObject("segments") ?: j, "IntroDB")
+     }
+ 
++    private fun theIntroDb(imdb: String, season: Int, episode: Int, durationMs: Long): List<Segment> =
++        parseTheIntroDb(JSONObject(Http.get(theIntroDbUrl(imdb, season, episode, durationMs))))
++
++    /** The length picks the times for this release; without it, the most common release's are given. */
++    internal fun theIntroDbUrl(imdb: String, season: Int, episode: Int, durationMs: Long) =
++        "https://api.theintrodb.org/v4/media?imdb_id=$imdb" +
++            (if (season > 0) "&season=$season&episode=$episode" else "") +
++            (if (durationMs > 0) "&duration_ms=$durationMs" else "")
++
++    /**
++     * Each kind is a list of {start_ms, end_ms}; the first usable one is taken. No start means the video's
++     * beginning (intro and recap) and no end means its end (credits). 0 to 0 means "there isn't one".
++     */
++    internal fun parseTheIntroDb(root: JSONObject): List<Segment> = listOf("recap", "intro", "credits").mapNotNull { type ->
++        val list = root.optJSONArray(type) ?: return@mapNotNull null
++        (0 until list.length()).firstNotNullOfOrNull { i ->
++            val o = list.optJSONObject(i) ?: return@firstNotNullOfOrNull null
++            val start = timeMs(o, "start")
++            val end = timeMs(o, "end")
++            val usable = if (type == "credits") start != null && (end == null || end > start) else end != null && end > (start ?: 0)
++            if (usable) Segment(type, start ?: 0, end ?: -1, fromEnd = false, source = "TheIntroDB") else null
++        }
++    }
++
+     private fun parse(root: JSONObject, source: String): List<Segment> {
+         val out = mutableListOf<Segment>()
+         for ((key, type) in types) {
+diff --git a/app/src/main/java/com/skipper/player/SkipStore.kt b/app/src/main/java/com/skipper/player/SkipStore.kt
+index 248e976..af1f687 100644
+--- a/app/src/main/java/com/skipper/player/SkipStore.kt
++++ b/app/src/main/java/com/skipper/player/SkipStore.kt
+@@ -112,6 +112,10 @@ class SkipStore(context: Context, forProfile: String? = null) {
+         get() = prefs.getBoolean("animeLookups", false)
+         set(v) { edit().putBoolean("animeLookups", v).apply() }
+ 
++    /** Phones and tablets: carry on in a small window when you go to another app. */
++    var popOutOnLeave: Boolean
++        get() = prefs.getBoolean("popOutOnLeave", true)
++        set(v) { edit().putBoolean("popOutOnLeave", v).apply() }
+     var autoNext: Boolean
+         get() = prefs.getBoolean("autoNext", true)
+         set(v) { edit().putBoolean("autoNext", v).apply() }
+diff --git a/app/src/main/res/drawable/ic_sp_next.xml b/app/src/main/res/drawable/ic_sp_next.xml
+new file mode 100644
+index 0000000..1ce4f4d
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_sp_next.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- skip, or the next episode: a play arrow against a bar -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:fillColor="#FFFFFF" android:pathData="M6,6.3v11.4a0.9,0.9 0,0 0,1.4 0.75l8.2,-5.7a0.9,0.9 0,0 0,0 -1.5L7.4,5.55A0.9,0.9 0,0 0,6 6.3z M17,5.5h1.9v13H17z" />
++</vector>
+diff --git a/app/src/main/res/drawable/ic_sp_popout.xml b/app/src/main/res/drawable/ic_sp_popout.xml
+new file mode 100644
+index 0000000..50b6104
+--- /dev/null
++++ b/app/src/main/res/drawable/ic_sp_popout.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- pop out: a screen with a small filled one in its corner -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="22dp" android:height="22dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
++        android:pathData="M10,18.5H5a2,2 0,0 1,-2 -2v-9a2,2 0,0 1,2 -2h14a2,2 0,0 1,2 2V10" />
++    <path android:fillColor="#FFFFFF" android:pathData="M14,12.8h6a1.2,1.2 0,0 1,1.2 1.2v3.8a1.2,1.2 0,0 1,-1.2 1.2h-6a1.2,1.2 0,0 1,-1.2 -1.2V14a1.2,1.2 0,0 1,1.2 -1.2z" />
++</vector>
+diff --git a/app/src/test/java/com/skipper/player/PopOutTest.kt b/app/src/test/java/com/skipper/player/PopOutTest.kt
+new file mode 100644
+index 0000000..d9f07c3
+--- /dev/null
++++ b/app/src/test/java/com/skipper/player/PopOutTest.kt
+@@ -0,0 +1,169 @@
++package com.skipper.player
++
++import android.content.Intent
++import android.content.pm.PackageManager
++import android.net.Uri
++import android.view.View
++import androidx.test.core.app.ApplicationProvider
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Before
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.android.controller.ActivityController
++import org.robolectric.annotation.Config
++
++/** The small window on phones and tablets, and that a TV never gets one. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [30], qualifiers = "w800dp-h400dp-land")
++class PopOutTest {
++    private val app = ApplicationProvider.getApplicationContext<android.app.Application>()
++
++    private fun device(touch: Boolean) {
++        val pm = shadowOf(app.packageManager)
++        pm.setSystemFeature(PackageManager.FEATURE_TOUCHSCREEN, touch)
++        pm.setSystemFeature("android.software.leanback", !touch)
++        pm.setSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE, true)
++        // Installing the app gives it this one, to keep other apps' messages out of its own buttons
++        shadowOf(app).grantPermissions(app.packageName + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
++        forgetDevice()
++    }
++
++    /** Touch remembers what kind of device it's on. */
++    private fun forgetDevice() = Touch::class.java.getDeclaredField("known").apply { isAccessible = true }.set(null, null)
++
++    private fun open(name: String = "Zqxv S01E01", at: Long = 0): ActivityController<PlayerActivity> {
++        val i = Intent(app, PlayerActivity::class.java).setData(Uri.parse("http://127.0.0.1:9/$name.mkv"))
++            .putExtra("title", name).putExtra("skipplayer.inside", true)
++        if (at > 0) i.putExtra("position", at)
++        return Robolectric.buildActivity(PlayerActivity::class.java, i).setup()
++    }
++
++    private fun safeArea(a: PlayerActivity) = a.findViewById<View>(R.id.safe_area).visibility
++
++    private fun goSmall(c: ActivityController<PlayerActivity>) {
++        c.pause()
++        c.get().popOut!!.changed(true)
++    }
++
++    @Before fun phone() = device(touch = true)
++    @After fun afterwards() { PopOut.makeWay(); forgetDevice() }
++
++    @Test fun shapes() {
++        assertEquals(1778 to 1000, PopOut.shape(1920, 1080, 1f))
++        assertEquals(2380 to 1000, PopOut.shape(3840, 1080, 1f))      // wider than Android allows
++        assertEquals(420 to 1000, PopOut.shape(300, 1000, 1f))        // and taller
++        assertEquals(1333 to 1000, PopOut.shape(720, 576, 16f / 15))  // a DVD's pixels aren't square
++        assertEquals(16 to 9, PopOut.shape(0, 0, 1f))                 // not known yet
++    }
++
++    @Test fun aTvHasNone() {
++        device(touch = false)
++        val c = open()
++        assertNull(c.get().popOut)
++        c.userLeaving()
++        assertFalse(c.get().isInPictureInPictureMode)
++    }
++
++    @Test fun leavingWhilePlayingPopsOut() {
++        val c = open()
++        c.userLeaving()
++        assertTrue(c.get().isInPictureInPictureMode)
++    }
++
++    @Test fun leavingWhilePausedOrSwitchedOffDoesNot() {
++        val c = open()
++        c.get().player!!.pause()
++        c.userLeaving()
++        assertFalse(c.get().isInPictureInPictureMode)
++        c.get().player!!.play()
++        c.get().store.popOutOnLeave = false
++        c.userLeaving()
++        assertFalse(c.get().isInPictureInPictureMode)
++    }
++
++    @Test fun theKidsTimerCannotBePoppedOut() {
++        val c = open()
++        c.get().lockKids()
++        c.userLeaving()
++        assertFalse(c.get().isInPictureInPictureMode)
++    }
++
++    @Test fun smallThenBackToFullScreen() {
++        val c = open()
++        val a = c.get()
++        goSmall(c)
++        assertEquals(View.GONE, safeArea(a))
++        assertFalse(a.playerView.useController)
++        // A question that comes up meanwhile waits for the full screen
++        Sheet.message(a, "Question", "Words")
++        assertNull(Sheet.top())
++        a.popOut!!.changed(false)
++        c.resume()
++        assertEquals(View.VISIBLE, safeArea(a))
++        assertTrue(a.playerView.useController)
++        assertNotNull(Sheet.top())
++        assertFalse(a.isFinishing)
++        Sheet.closeFor(a)
++        // Going to another app from the full screen, paused, doesn't close it
++        c.pause().stop()
++        assertFalse(a.isFinishing)
++    }
++
++    @Test fun lockingTheScreenKeepsIt() {
++        val c = open()
++        goSmall(c)
++        c.stop()
++        assertFalse(c.get().isFinishing)
++        c.start()
++        assertFalse(c.get().isFinishing)
++        assertTrue(c.get().popOut!!.small)
++    }
++
++    /** Android says "stopped" and "not small any more" in either order. */
++    @Test fun itsCloseButtonLeavesThePlayer() {
++        val one = open()
++        goSmall(one)
++        one.stop()
++        one.get().popOut!!.changed(false)
++        assertTrue(one.get().isFinishing)
++
++        val two = open()
++        goSmall(two)
++        two.get().popOut!!.changed(false)
++        assertFalse(two.get().isFinishing)
++        two.stop()
++        assertTrue(two.get().isFinishing)
++    }
++
++    @Test fun anotherVideoTakesItsPlace() {
++        val one = open(at = 600_000)
++        goSmall(one)
++        val two = open("Other S01E01")
++        assertTrue(one.get().isFinishing)
++        assertNull(one.get().player)
++        assertEquals(0L, two.get().player!!.currentPosition)
++        // It kept its place
++        assertEquals(600_000L, SkipStore(app).resumePosition(one.get().resumeKey()))
++    }
++
++    @Test fun theSameVideoCarriesOnFromTheSmallWindow() {
++        val one = open(at = 600_000)
++        goSmall(one)
++        assertEquals(600_000L, open(at = 120_000).get().player!!.currentPosition)
++    }
++
++    @Test fun aFullScreenPlayerIsLeftAlone() {
++        val one = open()
++        open("Other S01E01")
++        assertFalse(one.get().isFinishing)
++        assertNotNull(one.get().player)
++    }
++}
+diff --git a/app/src/test/java/com/skipper/player/SkipSourcesTest.kt b/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
+index 43f49de..2bc5b3b 100644
+--- a/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
++++ b/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
+@@ -1,5 +1,6 @@
+ package com.skipper.player
+ 
++import org.json.JSONObject
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
+@@ -49,4 +50,41 @@ class SkipSourcesTest {
+     }
+ 
+     @Test fun nothingToAsk() = assertTrue(SkipSources.fetch(emptyList()).done)
++
++    @Test fun waitsWhenAskedTooOften() {
++        val tries = AtomicInteger()
++        val a = SkipSources.fetch(listOf(SkipSources.Source("x") { tries.incrementAndGet(); throw IOException("HTTP 429: slow down") }), retryAfterMs = 1)
++        assertEquals(1, tries.get())
++        assertEquals(listOf("x"), a.failed)
++    }
++
++    @Test fun theIntroDbComesLast() {
++        val anime = SkipSources.Source("AniSkip") { emptyList() }
++        assertEquals(listOf("SkipDB", "IntroDB", "AniSkip", "TheIntroDB"), SkipSources.sources("tt1", 1, 2, 0, anime).map { it.name })
++        assertEquals(listOf("AniSkip"), SkipSources.sources(null, 1, 2, 0, anime).map { it.name })
++    }
++
++    @Test fun asksTheIntroDbForAnEpisodeOrAFilm() {
++        assertEquals("https://api.theintrodb.org/v4/media?imdb_id=tt0903747&season=1&episode=2&duration_ms=3480000",
++            SkipSources.theIntroDbUrl("tt0903747", 1, 2, 3_480_000))
++        assertEquals("https://api.theintrodb.org/v4/media?imdb_id=tt1375666", SkipSources.theIntroDbUrl("tt1375666", 0, 0, 0))
++    }
++
++    @Test fun readsTheIntroDb() {
++        val times = SkipSources.parseTheIntroDb(JSONObject("""{"tvdb_id":71663,"type":"tv","season":1,"episode":1,
++            "recap":[{"start_ms":null,"end_ms":23000}],
++            "intro":[{"start_ms":0,"end_ms":0},{"start_ms":30000,"end_ms":90000},{"start_ms":100000,"end_ms":110000}],
++            "credits":[{"start_ms":1300000,"end_ms":null}],"preview":[{"start_ms":1350000,"end_ms":null}]}"""))
++        assertEquals(listOf(
++            Segment("recap", 0, 23_000, false, "TheIntroDB"),
++            Segment("intro", 30_000, 90_000, false, "TheIntroDB"),
++            Segment("credits", 1_300_000, -1, false, "TheIntroDB"),
++        ), times)
++    }
++
++    @Test fun ignoresTheIntroDbTimesThatCantBeUsed() {
++        val none = """{"intro":[{"start_ms":5000,"end_ms":null}],"recap":[{"start_ms":9000,"end_ms":4000}],"credits":[{"start_ms":null,"end_ms":null}]}"""
++        assertTrue(SkipSources.parseTheIntroDb(JSONObject(none)).isEmpty())
++        assertTrue(SkipSources.parseTheIntroDb(JSONObject("""{"type":"tv","episodes":[]}""")).isEmpty())
++    }
+ }
+diff --git a/public/PRIVACY.md b/public/PRIVACY.md
+index f4a5f5f..3501a20 100644
+--- a/public/PRIVACY.md
++++ b/public/PRIVACY.md
+@@ -30,7 +30,7 @@ Leapframe only sends what each feature needs:
+ - Stremio (api.strem.io, link.stremio.com, Cinemeta) and the add-ons you install: your sign-in key, your library, progress and watched ticks (from the main profile, or a profile signed in with its own account), titles you search for, the name of what you're playing (worked out from the stream's title or file name, to find which show or film it is), and the IMDb ID of what you're looking at, to find streams and details.
+ - Your streaming or debrid services, through the links your add-ons provide: the video requests themselves. If "Preload the next episode" is on, the next episode's link is opened about 5 minutes early.
+ - Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
+-- Skip-time databases (IntroDB, SkipDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
++- Skip-time databases (IntroDB, SkipDB, TheIntroDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
+ - If you choose a folder of videos on a phone or tablet: names worked out from the file names go to Stremio's catalogue (Cinemeta) to find which titles they are. After that they're looked up like anything else you play: skip-time databases, image servers and, with your own key, TMDB. The videos themselves are never sent.
+ - TMDB, with your own key: IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
+ - OpenSubtitles' Stremio add-on and your subtitle add-ons, when you search for subtitles: the title's IMDb ID, with the season and episode.
+diff --git a/public/README.md b/public/README.md
+index 89a0fa5..2cdc357 100644
+--- a/public/README.md
++++ b/public/README.md
+@@ -6,7 +6,7 @@
+ 
+ <p align="center"><img src="screenshots/tv-home.jpg" alt="Leapframe's home screen on a TV, with Continue watching and Next up" width="860"></p>
+ 
+-- **Skips intros, recaps and credits** using community skip times (IntroDB, SkipDB, AniSkip), with a Skip button or fully automatic. Fix a wrong time in a few presses.
++- **Skips intros, recaps and credits** using community skip times (IntroDB, SkipDB, TheIntroDB, AniSkip), with a Skip button or fully automatic. Fix a wrong time in a few presses.
+ - **Next episode, automatically**, with a countdown, and your progress synced back to Stremio's Continue Watching and to Jellyfin.
+ - **A proper TV home screen**: Continue watching, new episodes, your library, your add-ons' catalogues and ready-made rows (Trending, Because you watched, genres). Hide and reorder rows to taste.
+ - **Smart search**: typo-proof, by actor or director, or in plain English ("80s sci-fi films", "series like Mindhunter"). Type on your phone or use the keyboard's microphone.
+@@ -14,6 +14,7 @@
+ - **Trakt** scrobbling with Up next and watchlist rows, **AniList** for anime, **Jellyseerr/Overseerr** requests, trailers and "streaming on" for each title, and a **Home Assistant** webhook so your lights can follow along.
+ - **A full player**: Dolby Vision handling, DTS/TrueHD audio, subtitle search and styling, audio sync (and an automatic fix if sound and picture drift apart), sleep timer, profiles for each person, kids timer with a parental PIN and age limit, styled anime subtitles, Alexa voice control, phone remote and watch together.
+ - **On your phone or tablet too** (new): the same app, with screens that fit and touch controls in place of the remote.
++- **Pop-out player** (phones and tablets): the video carries on in a small window while you use other apps.
+ - **Watch with no internet** (phones and tablets): choose a folder of your own films and shows, and they get a home screen row with artwork, skip times and your place in them, all saved for offline use.
+ - **Picks sources your device can play**: it checks what the video chip can manage, and moves to another source by itself when one fails.
+ - **One login for all your devices**: your skip fixes and settings follow your Stremio account. Turn on the *locked copy* and your keys, home server, profiles and PINs come back too, encrypted with a passphrase only you know.
+@@ -48,7 +49,7 @@ Leapframe is **free, open source (GPL v3) and has no ads or tracking.**
+ </tr>
+ </table>
+ 
+-<p align="center"><img src="screenshots/tv-theme.jpg" alt="The theme colour wheel" width="640"><br><sub><b>Pick a colour</b> and the whole app follows.</sub></p>
++<p align="center"><img src="screenshots/tv-theme.jpg" alt="The theme colour wheel on a TV" width="640"> <img src="screenshots/phone-theme.jpg" alt="The theme colour picker on a phone" width="162"><br><sub><b>Pick a colour</b> and the whole app follows: turn the wheel with the remote, or tap and drag on a phone or tablet.</sub></p>
+ 
+ ### On a phone
+ 
+@@ -128,12 +129,12 @@ Leapframe is free and every feature works without paying. If you'd like to help
+ - **Licence**: Copyright (C) 2026 christophyy95 and the Leapframe contributors. Leapframe is free software under the **GNU General Public License v3**: you can share and change it under its terms. It's provided **"as is", without warranty of any kind**, and you use it at your own risk (sections 15 and 16 of the licence).
+ - **Source code**: every release includes `leapframe-source.zip`, the complete source code that build was made from, with the instructions to build it.
+ - **Open-source parts**: AndroidX Media3 (ExoPlayer) and AndroidX libraries and ZXing (Apache License 2.0); Jellyfin's Media3 FFmpeg decoder, which includes FFmpeg (GPL v3; its source is at github.com/jellyfin/jellyfin-androidx-media and ffmpeg.org); libass-android (MIT) with libass, FreeType, HarfBuzz and FriBiDi for styled subtitles (sources linked from github.com/peerless2012/libass-cmake). Credits and the full licence texts are in the app: *Settings › About & licences*.
+-- **Data**: This product uses the TMDB API but is not endorsed or certified by TMDB. "Streaming on" information is provided by JustWatch. Skip times come from community databases (IntroDB, SkipDB, AniSkip) and can be wrong; you can fix them.
++- **Data**: This product uses the TMDB API but is not endorsed or certified by TMDB. "Streaming on" information is provided by JustWatch. Skip times come from community databases (IntroDB, SkipDB, TheIntroDB, AniSkip) and can be wrong; you can fix them.
+ - **No content**: Leapframe doesn't include, host or link to any films, series or streams. It plays what your own Stremio add-ons and media server provide, using your own accounts. What you watch, whether you have the right to watch it, and following the terms of the services and add-ons you connect are your responsibility.
+ - **Just Player**: the Stremio version uses Just Player's app ID (`com.brouken.player`) only so that Stremio's built-in *Just Player* option opens it. It isn't Just Player and isn't made or endorsed by its developer.
+ - **Tips** are voluntary gifts to support development. They aren't payment for the software, support or any warranty, and they don't unlock anything.
+-- **Trademarks**: all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
++- **Trademarks**: all product names, logos and brands mentioned (including Stremio, Plex, Jellyfin, Emby, Trakt, AniList, Jellyseerr, Overseerr, Home Assistant, TMDB, JustWatch, IntroDB, TheIntroDB, AniSkip, Just Player, YouTube, Buy Me a Coffee, Netflix, Fire TV and Amazon) belong to their owners. They're used only to say what Leapframe works with; Leapframe isn't affiliated with or endorsed by any of them.
+ 
+ ## Privacy
+ 
+-No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB and AniSkip (to look up skip times, with Jikan to match anime by name if you turn on anime skip times; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Videos in a folder you choose on a phone or tablet are never sent; only names worked out from the file names are, to look up what they are. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only, and the age limit asks TMDB for a title's rating. Passwords are never stored; sign-ins, keys, addresses and the parental PIN (kept only as a scrambled code) stay on the Fire TV and out of the Stremio backup, unless you turn on the locked copy, which is encrypted with your own passphrase. Profiles keep their own watch history on the Fire TV. The full [privacy policy](PRIVACY.md) is also in the app: *Settings › Help & about › Privacy policy*.
++No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB, TheIntroDB and AniSkip (to look up skip times, with Jikan to match anime by name if you turn on anime skip times; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Videos in a folder you choose on a phone or tablet are never sent; only names worked out from the file names are, to look up what they are. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only, and the age limit asks TMDB for a title's rating. Passwords are never stored; sign-ins, keys, addresses and the parental PIN (kept only as a scrambled code) stay on the Fire TV and out of the Stremio backup, unless you turn on the locked copy, which is encrypted with your own passphrase. Profiles keep their own watch history on the Fire TV. The full [privacy policy](PRIVACY.md) is also in the app: *Settings › Help & about › Privacy policy*.
