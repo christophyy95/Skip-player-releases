@@ -1,0 +1,29 @@
+{
+ "group": "live",
+ "results": [
+  {
+   "name": "Live TV: type a playlist link, see the channels and what's on, and keep a favourite",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 38
+  },
+  {
+   "name": "Live TV: watch, change channel, carry on after a dropped connection, and a channel that's gone",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 48
+  },
+  {
+   "name": "Live TV: found by search, and removed again",
+   "result": "passed",
+   "why": "",
+   "picture": null,
+   "notes": [],
+   "seconds": 40
+  }
+ ]
+}
