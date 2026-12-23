@@ -1,0 +1,28 @@
+PASSED  welcome
+PASSED  settings
+PASSED  home_server
+PASSED  theme
+PASSED  pin
+PASSED  home
+PASSED  held_poster
+PASSED  title_page
+PASSED  play_on_tv
+PASSED  search
+PASSED  turned
+PASSED  player
+PASSED  play_controls
+NOTE    double_tap - no ▶▶ after two taps in 1112 ms
+NOTE    double_tap - no ▶▶ after two taps in 578 ms
+PASSED  double_tap
+PASSED  skip_and_undo
+PASSED  menu
+PASSED  pop_out
+PASSED  back_out
+PROBLEM live_tv - the channels stayed on the home screen after removing them
+   on screen: 8:58 | Zqxv News | Live TV   ·   Morning one | Next: 10:27 AM Afternoon one | Jellyfin · New films | Zqxv Garden | Zqxv Harbour | Jellyfin · New series & episodes | Zqxv Leapcheck | Home | Search | Live TV | Settings | Update
+PASSED  offline_setup
+PASSED  offline_play
+PASSED  back_online
+PASSED  kids_timer
+PROBLEMS: live_tv
+::error::older-phone: live_tv
