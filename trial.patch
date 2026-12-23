@@ -1,5 +1,5 @@
 diff --git a/.github/phone/check.py b/.github/phone/check.py
-index 6052ff3..539f44b 100644
+index 6052ff3..a578a53 100644
 --- a/.github/phone/check.py
 +++ b/.github/phone/check.py
 @@ -4,8 +4,11 @@ import json
@@ -133,7 +133,25 @@ index 6052ff3..539f44b 100644
  def search():
      tap("Search")
      d(className="android.widget.EditText").set_text("Zqxv")
-@@ -423,6 +538,59 @@ def menu():
+@@ -347,10 +462,14 @@ def two_taps(across, arrows):
+     """Two quick taps, [across] the screen, and the message saying it jumped."""
+     w, h = d.window_size()
+     x, y = int(w * across), int(h * 0.5)
+-    for go in range(3):
++    for go in range(5):
+         began = time.time()
+-        # Not d.double_click: its second tap first waits for the screen to be still, which a playing video never is
+-        d.touch.down(x, y).up(x, y).sleep(0.06).down(x, y).up(x, y)
++        if go % 2 == 0:
++            # Two at once from the phone's own side: one message for each touch is often too slow for a double tap (0.3 s)
++            sh(f"input tap {x} {y} & sleep 0.15; input tap {x} {y}; wait")
++        else:
++            # Not d.double_click: its second tap first waits for the screen to be still, which a playing video never is
++            d.touch.down(x, y).up(x, y).sleep(0.06).down(x, y).up(x, y)
+         took = time.time() - began
+         end = time.time() + 1.2
+         while time.time() < end:
+@@ -423,6 +542,59 @@ def menu():
      need(d(resourceIdMatches=".*player_view").exists, "tapping beside the menu didn't close it")
  
  
@@ -193,7 +211,7 @@ index 6052ff3..539f44b 100644
  def back_out():
      """The player's own Back button, at the top left with the controls."""
      press("back_button")
-@@ -486,6 +654,68 @@ def saved_library():
+@@ -486,6 +658,71 @@ def saved_library():
      return json.loads(text) if text.startswith("{") else {"videos": [], "titles": []}
  
  
@@ -236,7 +254,10 @@ index 6052ff3..539f44b 100644
 +    wait_state(3, "the channel stopped in the small window", 20)
 +    shot("live-popped-out")
 +    # Leapframe itself, with the channel still in the corner: choosing another takes its place
-+    sh(f"am start -W -n {APP}/com.skipper.player.LiveActivity")
++    sh(f"am start -W -n {APP}/com.skipper.player.BrowseActivity")
++    time.sleep(3)
++    if not d(text="All channels").exists:
++        tap("Live TV")
 +    find("All channels", 15)
 +    tap(".*Zqxv News")
 +    wait_small(False, "the small window stayed when another channel was opened")
@@ -262,7 +283,7 @@ index 6052ff3..539f44b 100644
  def offline_setup():
      """A folder of videos, chosen in Android's own folder screen and matched online: a real film and a real show."""
      subprocess.run(["adb", "root"], capture_output=True)
-@@ -614,8 +844,8 @@ def back_online():
+@@ -614,8 +851,8 @@ def back_online():
      sh(f"sed -i 's#{key}##' {f}")
  
  
