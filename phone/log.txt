@@ -1,0 +1,25 @@
+NOTE    the simulated phone's home screen froze: closing its message
+PASSED  welcome
+PASSED  settings
+PASSED  home_server
+PASSED  theme
+PASSED  pin
+PASSED  home
+PASSED  held_poster
+PASSED  title_page
+PASSED  search
+PASSED  turned
+PASSED  player
+PASSED  play_controls
+NOTE    double_tap - no ▶▶ after two taps in 678 ms
+NOTE    double_tap - no ▶▶ after two taps in 590 ms
+PASSED  double_tap
+PASSED  skip_and_undo
+PASSED  menu
+PASSED  pop_out
+PASSED  back_out
+PASSED  offline_setup
+PASSED  offline_play
+PASSED  back_online
+PASSED  kids_timer
+ALL PASSED
