@@ -1,40 +1,16 @@
 Performing Streamed Install
 Success
-/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 18.4 MB/s (1511 bytes in 0.000s)
-PASSED       Sign in with an address, name and password  (70 s)
-PASSED       Sign in with Quick Connect  (24 s)
-PASSED       Home screen: rows, moving about, title pages and Back  (21 s)
-PASSED       Search finds titles on your server  (18 s)
-PASSED       Play from a title page: progress goes to the server, and it resumes  (35 s)
-PASSED       Episodes list, seasons, and marking a series watched  (17 s)
-PASSED       The season's episodes under a series play, and Back on the home screen goes to the top first  (30 s)
-----------------------------------------
-Exception occurred during processing of request from ('127.0.0.1', 48786)
-Traceback (most recent call last):
-  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
-    self.finish_request(request, client_address)
-    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
-    self.RequestHandlerClass(request, client_address, self)
-    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
-    self.handle()
-    ~~~~~~~~~~~^^
-  File "/usr/lib/python3.14/http/server.py", line 498, in handle
-    self.handle_one_request()
-    ~~~~~~~~~~~~~~~~~~~~~~~^^
-  File "/usr/lib/python3.14/http/server.py", line 464, in handle_one_request
-    self.raw_requestline = self.rfile.readline(65537)
-                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
-  File "/usr/lib/python3.14/socket.py", line 725, in readinto
-    return self._sock.recv_into(b)
-           ~~~~~~~~~~~~~~~~~~~~^^^
-ConnectionResetError: [Errno 104] Connection reset by peer
-----------------------------------------
-PASSED       One episode after another: skips, countdown, next, then “Still watching?”  (136 s)
-FAILED       “Still watching?” after the number of episodes chosen in the menu  (36 s)
-             couldn't get to “Ask "Still watching?": after every episode” with the remote (on screen: LEAPFRAME | Playback | Autoplay, pausing, the screensaver and the kids ti | Play the next episode or film automatically | ON | Ask "Still watching?" | after every episode | Details and "Ends at" when paused | ON | Preload the next episode (opens its debrid link 5  | ON | Screensaver after 2 minutes paused | ON | Kids timer)
-PASSED       Next-episode countdown: OK plays now, Back leaves  (82 s)
-PASSED       A profile sharing the server sign-in keeps its watching to itself  (42 s)
-PASSED       Server switched off: the home screen says so, and recovers  (10 s)
-11 of 12 fine
+/home/runner/work/_temp/hold.jar: 1 file pushed, 0 skipped. 19.0 MB/s (1511 bytes in 0.000s)
+PASSED       Sign in with an address, name and password  (65 s)
+PASSED       Sign in with Quick Connect  (23 s)
+PASSED       Home screen: rows, moving about, title pages and Back  (20 s)
+PASSED       Search finds titles on your server  (19 s)
+PASSED       Play from a title page: progress goes to the server, and it resumes  (32 s)
+PASSED       Episodes list, seasons, and marking a series watched  (16 s)
+PASSED       The season's episodes under a series play, and Back on the home screen goes to the top first  (29 s)
+PASSED       One episode after another: skips, countdown, next, then “Still watching?”  (131 s)
+PASSED       “Still watching?” after the number of episodes chosen in the menu  (97 s)
+PASSED       Next-episode countdown: OK plays now, Back leaves  (77 s)
+PASSED       A profile sharing the server sign-in keeps its watching to itself  (39 s)
+PASSED       Server switched off: the home screen says so, and recovers  (9 s)
+12 of 12 fine

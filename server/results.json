@@ -7,7 +7,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 70
+   "seconds": 65
   },
   {
    "name": "Sign in with Quick Connect",
@@ -15,7 +15,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 24
+   "seconds": 23
   },
   {
    "name": "Home screen: rows, moving about, title pages and Back",
@@ -23,7 +23,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 21
+   "seconds": 20
   },
   {
    "name": "Search finds titles on your server",
@@ -31,7 +31,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 18
+   "seconds": 19
   },
   {
    "name": "Play from a title page: progress goes to the server, and it resumes",
@@ -39,7 +39,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 35
+   "seconds": 32
   },
   {
    "name": "Episodes list, seasons, and marking a series watched",
@@ -47,7 +47,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 17
+   "seconds": 16
   },
   {
    "name": "The season's episodes under a series play, and Back on the home screen goes to the top first",
@@ -55,7 +55,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 30
+   "seconds": 29
   },
   {
    "name": "One episode after another: skips, countdown, next, then “Still watching?”",
@@ -65,16 +65,15 @@
    "notes": [
     "Played: ep12, ep13, ep14"
    ],
-   "seconds": 136
+   "seconds": 131
   },
   {
    "name": "“Still watching?” after the number of episodes chosen in the menu",
-   "result": "failed",
-   "why": "couldn't get to “Ask \"Still watching?\": after every episode” with the remote (on screen: LEAPFRAME | Playback | Autoplay, pausing, the screensaver and the kids ti | Play the next episode or film automatically | ON | Ask \"Still watching?\" | after every episode | Details and \"Ends at\" when paused | ON | Preload the next episode (opens its debrid link 5  | ON | Screensaver after 2 minutes paused | ON | Kids timer)",
-   "picture": "014-problem-still-watching-after-the-number-of-episodes-chosen-i.jpg",
-   "log": "d: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]\n12-28 18:26:58.152  3261 13099 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@6b3a2; boundsInParent: Rect(0, 0 - 804, 0); boundsInScreen: Rect(1072, 1036 - 1876, 1036); packageName: com.brouken.player; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]\n12-28 18:26:58.600  3261 13101 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@6b3a2; boundsInParent: Rect(0, 0 - 804, 0); boundsInScreen: Rect(1072, 1036 - 1876, 1036); packageName: com.brouken.player; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]\n12-28 18:26:58.664  3261 13102 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@6b3a2; boundsInParent: Rect(0, 0 - 804, 0); boundsInScreen: Rect(1072, 1036 - 1876, 1036); packageName: com.brouken.player; className: android.widget.LinearLayout; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]",
+   "result": "passed",
+   "why": "",
+   "picture": null,
    "notes": [],
-   "seconds": 36
+   "seconds": 97
   },
   {
    "name": "Next-episode countdown: OK plays now, Back leaves",
@@ -82,7 +81,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 82
+   "seconds": 77
   },
   {
    "name": "A profile sharing the server sign-in keeps its watching to itself",
@@ -90,7 +89,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 42
+   "seconds": 39
   },
   {
    "name": "Server switched off: the home screen says so, and recovers",
@@ -98,7 +97,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 10
+   "seconds": 9
   }
  ]
 }
