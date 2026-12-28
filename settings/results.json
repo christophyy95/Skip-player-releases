@@ -25,7 +25,7 @@
    "notes": [
     "After Back from “Theme colour” the selection was on “Home screen & look”"
    ],
-   "seconds": 125
+   "seconds": 126
   },
   {
    "name": "Settings: moving between the groups and their rows, and Back a step at a time",
@@ -43,7 +43,7 @@
    "notes": [
     "18 sections of the guide read"
    ],
-   "seconds": 216
+   "seconds": 217
   },
   {
    "name": "Theme colour changes, can be cancelled, and is kept",
@@ -53,7 +53,7 @@
    "notes": [
     "Theme: Turn a colour wheel to change Leapframe's accent and the tint of its menus and backgrounds to Turn a colour wheel to change Leapframe's accent and the tint of its menus and backgrounds"
    ],
-   "seconds": 42
+   "seconds": 43
   },
   {
    "name": "Parental PIN: set, locked Settings, wrong PIN, lockout and removal",
@@ -61,7 +61,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 61
+   "seconds": 60
   },
   {
    "name": "Profiles: add empty and copied, switch, rename, own PIN, delete",
@@ -79,7 +79,7 @@
    "notes": [
     "Off: “Update to v1.0.170”. On: “Update to v1.0.170”"
    ],
-   "seconds": 31
+   "seconds": 30
   },
   {
    "name": "Search without signing in explains itself; the phone link shows",
