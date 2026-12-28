@@ -11,7 +11,8 @@ PASSED  search
 PASSED  turned
 PASSED  player
 PASSED  play_controls
-NOTE    double_tap - no ▶▶ after two taps in 1503 ms
+NOTE    double_tap - no ▶▶ after two taps in 1100 ms
+NOTE    double_tap - no ▶▶ after two taps in 647 ms
 PASSED  double_tap
 PASSED  skip_and_undo
 PASSED  menu
