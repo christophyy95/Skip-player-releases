@@ -7,7 +7,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 15
+   "seconds": 16
   },
   {
    "name": "Play on TV: over something already playing, and Back goes home",
@@ -15,7 +15,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 25
+   "seconds": 26
   },
   {
    "name": "Play on TV: a menu open on the TV doesn't get in the way",
@@ -23,7 +23,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 27
+   "seconds": 30
   },
   {
    "name": "Play on TV: says why when it can't, and stops when taken away",
@@ -31,7 +31,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 25
+   "seconds": 26
   },
   {
    "name": "Play on TV: with the screensaver on, it starts after a press on the remote",
@@ -39,7 +39,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 20
+   "seconds": 21
   }
  ]
 }
