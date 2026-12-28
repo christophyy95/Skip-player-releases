@@ -1,3 +1,33 @@
+diff --git a/.github/tv/check_server.py b/.github/tv/check_server.py
+index 68236ab..2887f0d 100644
+--- a/.github/tv/check_server.py
++++ b/.github/tv/check_server.py
+@@ -215,6 +215,25 @@ def autoplay(tv):
+     tv.expect_moving()
+ 
+ 
++@check("“Still watching?” after the number of episodes chosen in the menu")
++def still_watching(tv):
++    ready(tv, stillWatchingAfter=1)
++    open_show(tv)
++    tv.go_to("Episodes", ("right", "left", "up", "down"), limit=8)
++    tv.press("ok", gap=1.5)
++    tv.choose("Season 1", "2.  Chapter 2")
++    tv.wait_playing()
++    tv.menu("Playback")
++    tv.choose("Ask \"Still watching?\": after every episode")
++    tv.go_to("Ask \"Still watching?\": after 2 episodes")
++    tv.picture("still watching setting")
++    tv.leave_menus()
++    tv.wait("Play now  ·", timeout=60, why="it didn't count down after the first episode")
++    tv.wait_gone("Play now  ·", timeout=20)
++    tv.wait_playing()
++    tv.wait("Still watching", timeout=70, why="it didn't ask “Still watching?” after two episodes")
++
++
+ @check("Next-episode countdown: OK plays now, Back leaves")
+ def countdown(tv):
+     ready(tv, **{"ui.countdown": 30})
 diff --git a/.gitignore b/.gitignore
 index c18dd8d..3d57006 100644
 --- a/.gitignore
@@ -8,24 +38,180 @@ index c18dd8d..3d57006 100644
 +.gradle/
 +build/
 +local.properties
+diff --git a/PRIVACY.md b/PRIVACY.md
+index 7fa92bb..e34fa83 100644
+--- a/PRIVACY.md
++++ b/PRIVACY.md
+@@ -10,6 +10,8 @@ Leapframe has no servers of its own, so nothing about you is sent to its develop
+ - Settings, skip times you fix, resume points, the episode you got to, subtitle and sound choices for each show, and this week's watching totals.
+ - Profiles: each profile's own settings and watch history. An extra profile that shares another profile's sign-ins keeps its Continue watching and ticks here, on this Fire TV only.
+ - Videos on this device (phones and tablets, only if you choose a folder): the folders you chose, the names of the video and subtitle files in them, and the artwork, descriptions, skip times and age ratings saved so they work offline. Leapframe can't see your other files, and never copies, changes or sends your videos. What you watch with no connection is kept until it can be sent to the services you've connected.
++- Your last few searches, and the last 12 pictures you took with Take a screenshot. They're never in the Stremio backup.
++- Temporary copies that make things open faster: posters, show details and, if "Preload the next episode" is on, the start of the next episode. Older ones clear themselves.
+ - Sign-ins and keys: the sign-in key Stremio gives Leapframe (never your password), your home server's sign-in token, and your TMDB, IntroDB, Trakt, AniList, Jellyseerr / Overseerr and smart-home details, if you add them.
+ - Live TV, only if you add it: your playlist link (which can hold your provider's login), the channels and TV guide read from it, your favourites and the last few channels you watched. The link is never in the ordinary Stremio backup; the names of your favourite channels are.
+ - The parental PIN, kept only as a scrambled code (a hash), never as the PIN itself.
+@@ -31,11 +33,11 @@ The copy is encrypted on your device (AES-256) with a key made from your passphr
+ Leapframe only sends what each feature needs:
+ - Stremio (api.strem.io, link.stremio.com, Cinemeta) and the add-ons you install: your sign-in key, your library, progress and watched ticks (from the main profile, or a profile signed in with its own account), titles you search for, the name of what you're playing (worked out from the stream's title or file name, to find which show or film it is), and the IMDb ID of what you're looking at, to find streams and details.
+ - Your streaming or debrid services, through the links your add-ons provide: the video requests themselves. If "Preload the next episode" is on, the next episode's link is opened about 5 minutes early.
+-- Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
++- Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you search for, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
+ - Your live TV provider, only if you add a playlist link: requests for the playlist, the TV guide, the channel logos and the channel you're watching, at the addresses in your playlist. Some of these go to whoever hosts a logo or channel. If a link doesn't start with https, others on the same network could read it, as in any player.
+ - Skip-time databases (IntroDB, SkipDB, TheIntroDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
+ - If you choose a folder of videos on a phone or tablet: names worked out from the file names go to Stremio's catalogue (Cinemeta) to find which titles they are. After that they're looked up like anything else you play: skip-time databases, image servers and, with your own key, TMDB. The videos themselves are never sent.
+-- TMDB, with your own key: IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
++- TMDB, with your own key: what you type in Leapframe's search, your device's country (to list what's on Netflix there), and IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
+ - OpenSubtitles' Stremio add-on and your subtitle add-ons, when you search for subtitles: the title's IMDb ID, with the season and episode.
+ - Trakt and AniList, only if you connect them: what you watch and how far you got.
+ - Jellyseerr / Overseerr, only if you connect it: the titles you look at and the ones you request.
+@@ -52,7 +54,7 @@ Each of these services has its own privacy policy, and Leapframe can't control w
+ Leapframe collects nothing about children or anyone else. The kids timer, the parental PIN and the age limit work entirely on the Fire TV. The age limit asks TMDB for a title's rating, using only the title's ID.
+ 
+ ## Your choices
+-Every connection beyond Stremio and the skip-time databases is optional and can be turned off or signed out of in Settings. Settings › Accounts › Live TV › Remove live TV deletes the playlist link and its channels. Signing out removes that sign-in from the Fire TV. To delete the locked copy, use Settings › Backup & data › Locked copy of keys and sign-ins › Delete the locked copy. To delete the Stremio backup, remove Leapframe's backup entry from your Stremio account, or ask Stremio to delete your account.
++Every connection beyond Stremio, the skip-time databases, pictures and the check for updates is optional and can be turned off or signed out of in Settings. Settings › Accounts › Live TV › Remove live TV deletes the playlist link and its channels. Signing out removes that sign-in from the Fire TV. To delete the locked copy, use Settings › Backup & data › Locked copy of keys and sign-ins › Delete the locked copy. To delete the Stremio backup, remove Leapframe's backup entry from your Stremio account, or ask Stremio to delete your account.
+ 
+ ## Security
+ Sign-ins stay in Leapframe's private storage on the Fire TV, unless you turn on the locked copy. Stream links can contain your streaming account's key, so don't share photos of Help & info › What was detected. Only install Leapframe from its own update button or is.gd/leapframe.
 diff --git a/README.md b/README.md
-index a613cd3..6faac45 100644
+index a613cd3..ffb1d7a 100644
 --- a/README.md
 +++ b/README.md
-@@ -341,7 +341,12 @@ Project layout (`app/src/main/java/com/skipper/player/`):
+@@ -19,7 +19,7 @@ There's a friendlier version of this guide inside the app: **Menu ☰ › Help &
+ ## Install (first time)
+ 
+ 1. Fire TV **Settings › My Fire TV › Developer options**: allow installing unknown apps for the **Downloader** app.
+-2. Open Downloader and type **`is.gd/leapframe`**. It links to the latest `skip-player-justplayer.apk` in the public [Skip-player-releases](https://github.com/christophyy95/Skip-player-releases) repo, which holds only finished APKs (this code repo is private).
++2. Open Downloader and type **`is.gd/leapframe`**. It links to the latest `skip-player-justplayer.apk` in the public [Skip-player-releases](https://github.com/christophyy95/Skip-player-releases) repo, which holds the finished APKs, each version's source code, the public guide and the simulated tests (this code repo is private).
+ 3. Choose **Install**.
+ 4. In **Stremio › Settings › Player › External player**, choose **Just Player**. This app installs under Just Player's name so Stremio's built-in option opens it. Uninstall the real Just Player first.
+ 
+@@ -112,7 +112,7 @@ While the countdown runs, an **Up next** card shows the next episode's still, ti
+ ## Player features
+ 
+ - **Films** are recognised from names like `Dune.Part.Two.2024.2160p` or `Oppenheimer (2023)`, looked up on Stremio's catalogue, and get opening/end-credit skip times, resume and source switching. (Menu ☰ › *Skipping* › *Wrong film?* if it guesses wrong.)
+-- **"Still watching?"**: after 3 episodes in a row with no button pressed, the next one waits for OK instead of counting down; with no answer for 5 minutes it returns to Stremio. Menu ☰ › *Playback* can turn it off.
++- **"Still watching?"**: after 3 episodes in a row with no button pressed, the next one waits for OK instead of counting down; with no answer for 5 minutes it returns to Stremio. Menu ☰ › *Playback* changes the number of episodes (1 to 10) or turns it off.
+ - **Dolby Vision fix** (Menu ☰ › *Picture*, on by default): plays Dolby Vision profile 7 files as HDR10 so they don't show purple/green or a black screen on Fire TV. See *Things to be careful of › Fire TV*.
+ - **Night mode** (Menu ☰ › *Sound*): compresses loud peaks and lifts quiet dialogue. While it's on, Leapframe decodes the audio itself instead of passing Dolby straight to the TV or soundbar, so it can be adjusted.
+ - **Screen edge margin** (Menu ☰ › *Picture*): keeps the controls, buttons and subtitles inside the area your TV actually shows, for TVs that crop the edges (overscan). A yellow frame shows the safe area: **◀ ▶** make it narrower or wider and **▲ ▼** shorter or taller, in 0.5% steps (hold to move faster), so you can line it up exactly with your TV's edges. **☰** resets to 95% × 95%, **OK** keeps it, **Back** cancels.
+@@ -122,7 +122,7 @@ While the countdown runs, an **Up next** card shows the next episode's still, ti
+ - **Find subtitles online** (Menu ☰ › *Subtitles*): searches your Stremio subtitle add-ons and Stremio's OpenSubtitles add-on (free, no account), with ones made for the same release as your file first, marked ★. It opens on your subtitle language (English unless you've picked another); the *Language* row at the top lists every language found, with how many of each. Picking one loads it and turns it on.
+ - **Subtitle timing** (Menu ☰ › *Subtitles* › *Timing*): if subtitles are early or late, shift them in 0.1 s steps (hold ◀/▶ to move faster) while you watch. Remembered for that episode or film.
+ - **Stream info** (Menu ☰ › *Help & info* › *Stream info on screen*): resolution, HDR10 / Dolby Vision / SDR, codecs and decoders, frame rate, audio format and whether it's passed through to your soundbar, subtitle timing, how far ahead it has downloaded, network speed, dropped frames, and the TV's current display mode.
+-- **Next film in a series** (*Settings* › *Accounts* › *TMDB key* on the home screen, free): when a film that's part of a series ends (Harry Potter, Mission: Impossible, Marvel…), a 20-second countdown plays the next one from your add-ons, like episodes. Stremio doesn't know which films belong together, so this asks The Movie Database. Make a free account at themoviedb.org, open Settings › API, and type the API key (or read access token) into Leapframe. It stays on this Fire TV and is never backed up (except the encrypted locked copy, if you turn it on). *Auto-play next episode* turned off also stops this.
++- **Next film in a series** (*Settings* › *Accounts* › *TMDB key* on the home screen, free): when a film that's part of a series ends (Harry Potter, Mission: Impossible, Marvel…), a 20-second countdown plays the next one from your add-ons, like episodes. Stremio doesn't know which films belong together, so this asks The Movie Database. Make a free account at themoviedb.org, open Settings › API, and type the API key (or read access token) into Leapframe. It stays on this Fire TV and is never backed up (except the encrypted locked copy, if you turn it on). Turning off Menu ☰ › *Playback* › *Play the next episode or film automatically* also stops this.
+ - **Jumping to the end of a film** doesn't count as finishing it: instead of returning to Stremio, Leapframe pauses and offers *Go back to* where you were, *Watch the last minute*, or *I've finished*.
+ - **More like this when paused**: similar titles (TMDB's recommendations with your key, otherwise top titles in the same genre). So nothing covers the episode details, the strip waits just below the screen and a line under the details names one title after another every 3 s. Press ▼ to scroll down to it: the details slide up and the controls step aside. ◀ ▶ move along, OK opens a title, Back or ▲ scrolls back up to the play button.
+ - **Film details when paused**: year, running time, IMDb rating, director and main cast, under "Ends at".
+@@ -234,7 +234,7 @@ Open Leapframe from Fire TV's apps to browse and play without Stremio's own scre
+ - **Coming this week** (`ComingUp.kt`): episodes due in the next seven days from shows in your Stremio library, one card for each show and day, with *New tonight* (5 pm or later), *New today*, *Tomorrow* or the weekday, in your own time zone. A date with no time in Cinemeta means that day everywhere. It asks about up to 40 shows (ones Stremio has marked as having scheduled episodes first, then the ones watched or added last), using the episode lists already kept for a day. It's worked out again when the day or your library changes, or something due has come out. Shows only on a home server aren't in it.
+ - **Opening the home screen** always lands on the top row (Continue watching, or your Jellyfin rows if they come first). Rows load in any order, so until you press a button the screen stays pinned to the top as they arrive. Rows that refresh while you browse (Continue watching after watching something, ✓ ticks, more posters) are updated in place, so the focus stays on the poster you're on.
+ - **Moving between rows** (home and search): ▲ ▼ go to the poster you were last on in that row, or the first one showing if you haven't been along it, rather than whichever poster happens to be above or below. The row you land on lines up at the top with its title showing, going down or up, and rows keep how far along they were scrolled when they go off screen and come back.
+-- **The menu** down the left side (◀ from a row's first poster) has *Home*, *Search*, the profile's name (with more than one), *Settings* and, when there's a new version, *Update*. Back goes to the top row first, then leaves.
++- **The menu** down the left side (◀ from a row's first poster) has *Home*, *Search*, *Live TV*, the profile's name (with more than one), *Settings* and, when there's a new version, *Update*. Back goes to the top row first, then leaves.
+ - **Search**: type a film or series; every add-on that can search is asked at once, and the results come back as *Films* and *Series* rows. **Type on your phone** shows a QR code: scan it (same Wi-Fi) for a search box on your phone, and results appear on the TV as you type.
+ - **Smarter search**: results arrive in rows, each when ready, in a set order: *On (your server)*, a plain-English match, a person's work, *Top matches*, then your add-ons' *Films* and *Series*. While you're browsing results, late rows slot in around you without moving the focus.
+   - **Top matches** (TMDB key): TMDB's multi-search as you type (450 ms after you stop), which copes with typos.
+@@ -264,7 +264,7 @@ Open Leapframe from Fire TV's apps to browse and play without Stremio's own scre
+   - on by default: **Because you watched…** (recommendations for the last thing you watched), **Trending films this week** and **Trending series this week** (these two need your TMDB key), **New films** of this year, **Netflix true crime documentaries** (films and docuseries tagged true crime on TMDB and on Netflix in your country; needs your TMDB key), and **Comedy**, **Action**, **Sci-fi** and **Family** films;
+   - off until you switch them on in Settings › *Home screen & look*: new series, animated, horror, thrillers, crime, romantic films, dramas and documentaries, plus comedy, crime, drama, sci-fi, animated, documentary and reality TV series.
+   Only rows that are switched on are fetched, so hidden ones cost nothing.
+-- **Your own row order**: hold OK on any poster for *Move the row up*, *Move the row down* or *Hide the row*. Settings › *Home screen & look* switches rows on and off and has *Go back to the standard order*. Your order is kept in the backup; rows from add-ons you install later appear next to where they'd normally be.
++- **Your own row order**: hold OK on any poster to move its row up or down, or hide it. Settings › *Home screen & look* switches rows on and off and has *Go back to the standard order*. Your order is kept in the backup; rows from add-ons you install later appear next to where they'd normally be.
+ - When there's an update, **Update** appears in the home screen's menu.
+ 
+ Titles without an IMDb ID (for example anime catalogues that use Kitsu IDs) work too: their details and episodes come from the add-on that listed them, and streams from add-ons that handle that kind of ID. Stremio's Continue Watching and watched ticks aren't updated for those yet, and Play starts at the first episode.
+@@ -309,7 +309,7 @@ After an update, a one-time *Handy shortcuts* card lists these in the player.
+ - **Your Stremio backup** (skip fixes, resume points, settings) lives in your own Stremio account, so anyone signed in to that account could see it. It never contains your sign-in. The optional locked copy of keys and sign-ins is encrypted with your passphrase.
+ - **Your Stremio password** is sent only to Stremio when you sign in and is never saved; Leapframe keeps Stremio's sign-in key on the device. Signing out of Leapframe (*Settings* › *Accounts* on the home screen) removes it. Changing your Stremio password ends that session.
+ - **Your Jellyfin password** is never saved either: Quick Connect needs none, and a typed password is sent only to your own server. Leapframe keeps the sign-in token your server gives it, on this device only and never in the backup (except the encrypted locked copy, if you turn it on); *Settings* › *Accounts* › *Home server* › *Sign out of Jellyfin* removes it. Jellyfin stream links include that token, so as with debrid links, don't share photos of *What was detected* while playing from Jellyfin.
+-- **This code repo is private**: only you and collaborators you invite can see it. The releases repo is public so Fire TV can download updates; it contains only the APKs. Nothing personal (sign-in, settings, watch history) is in either repo or in the APK.
++- **This code repo is private**: only you and collaborators you invite can see it. The releases repo is public so Fire TV can download updates. Each release there has the APKs and `leapframe-source.zip`, that version's source code (which the GPL asks for) without the encrypted signing key; the repo also has the public guide, pictures and simulated tests. Nothing personal (sign-in, settings, watch history) is in either repo or in the APK.
+ - **Sharing**: give people `is.gd/leapframe` (or the [public releases page](https://github.com/christophyy95/Skip-player-releases), which explains which file to choose). Each person signs into their own Stremio account and/or Jellyfin server; nothing of yours is shared. The old link `is.gd/skipplayer` still works.
+ 
+ **Fire TV**
+@@ -341,12 +341,23 @@ Project layout (`app/src/main/java/com/skipper/player/`):
  
  | File | What it does |
  |---|---|
 -| `PlayerActivity.kt` | the player: playback, skipping, live previews, next episode, sources, pause details, stream info, sound, sleep timer |
+-| `PlayerMenu.kt` | Menu ☰ and its pages |
 +| `PlayerActivity.kt` | the player itself: playback, skipping, sound, sleep timer, keys. The files below are parts of it |
 +| `PlayerNext.kt`, `PlayerProgress.kt` | finding and playing the next episode or film; telling Stremio, Jellyfin and others what was watched |
 +| `PlayerSources.kt` | when a video won't play, and switching source |
 +| `PlayerAdjust.kt`, `PlayerPreview.kt` | settings that preview as you change them; pictures along the progress bar |
 +| `PlayerPause.kt` | pause details and stream info |
 +| `PlayerRemote.kt` | phone remote and Watch together screens |
- | `PlayerMenu.kt` | Menu ☰ and its pages |
++| `PlayerMenu.kt`, `PlayerLook.kt` | Menu ☰ and its pages; Controls & look |
++| `PlayerAge.kt`, `AgeRating.kt`, `Parental.kt` | the age check before a video plays, age ratings, the parental PIN |
++| `PlayerSession.kt` | Alexa and media keys |
  | `PlayerSubtitles.kt` | subtitles found online |
  | `PlayerEpisodes.kt` | the episode guide |
+ | `PlayerExtras.kt` | chapters, regular saving, buffering, screensaver, kids timer |
+ | `DolbyVision.kt` | the Dolby Vision profile 7 fix |
++| `Drift.kt` | keeping sound and picture together |
++| `Sheet.kt`, `Theme.kt`, `ThemePicker.kt` | the panels every menu uses, and the theme colour |
++| `Profiles.kt`, `LocalLibrary.kt` | profiles, and the watch history of ones that share a sign-in |
++| `Welcome.kt` | first-run steps and Setup check |
+ | `Nav.kt` | the menu down the side (along the bottom on an upright phone) |
+ | `TitlePage.kt` | the layout both kinds of title page share |
+ | `BrowseActivity.kt` | home: catalogue rows, Continue watching, New episodes |
+@@ -356,14 +367,15 @@ Project layout (`app/src/main/java/com/skipper/player/`):
+ | `Catalogs.kt` | your add-ons' catalogues (with paging) and search |
+ | `RowOrder.kt` | your home screen row order and hidden rows |
+ | `Lists.kt` | the ready-made rows (Because you watched, Trending, New, genres) |
+-| `Jellyfin.kt` | your Jellyfin server: finding it, signing in, browsing, playing and reporting progress |
++| `Jellyfin.kt`, `Plex.kt` | your home server: finding it, signing in, browsing, playing and reporting progress |
++| `Integrations.kt`, `Trakt.kt`, `AniList.kt`, `Seerr.kt`, `Webhook.kt`, `AppFinder.kt` | Trakt, AniList, Jellyseerr / Overseerr, smart home, and opening other apps |
+ | `JellyfinSetup.kt` | connecting to Jellyfin (Quick Connect, or name and password) |
+ | `JellyfinDetailsActivity.kt` | a film or series page from your Jellyfin server |
+ | `Launch.kt` | plays a title from Leapframe's own screens |
+ | `MainActivity.kt` | settings screen: status, accounts, updates, backup, help |
+ | `TmdbKeyDialog.kt` | the TMDB key form |
+ | `IntroDbKeyDialog.kt` | the IntroDB key form |
+-| `Tmdb.kt` | finds the next film in a series |
++| `Tmdb.kt`, `SmartQuery.kt` | everything asked of TMDB (search, recommendations, trailers, ratings, next film); plain-English search |
+ | `DiskCache.kt` | keeps show details and artwork for a while |
+ | `EpisodeParser.kt` | show / season / episode (or film / year) from titles and links |
+ | `Segment.kt` | a skip time (recap, intro, credits) |
+@@ -382,7 +394,10 @@ Project layout (`app/src/main/java/com/skipper/player/`):
+ | `SignInDialog.kt` | Stremio sign-in: QR code for your phone, or email and password |
+ | `LiveTv.kt`, `LiveActivity.kt`, `LivePlayerActivity.kt`, `LiveSetup.kt` | live TV: the channels and keeping them up to date, the screen, watching, setting it up |
+ | `M3u.kt`, `TvGuide.kt` | reading channel playlists and XMLTV guides |
+-| `ProblemLog.kt` | the Recent problems list |
++| `ProblemLog.kt`, `Trouble.kt` | the Recent problems list; why streams couldn't be fetched |
++| `Health.kt` | How it's doing |
++| `Screenshots.kt`, `PhoneTyping.kt` | Take a screenshot; Type on your phone |
++| `About.kt`, `Privacy.kt`, `Report.kt`, `Support.kt`, `TextPieces.kt` | the Help & about pages |
+ | `Http.kt` | small web request helper |
+ | `Updater.kt` | in-app updates from GitHub releases |
+ | `WatchedBits.kt` | Stremio's watched-episodes format (ported from stremio-core) |
+@@ -412,7 +427,7 @@ All optional. The home server is in *Settings* › *Accounts*; so are Trakt, Ani
+ - **Where to watch and trailers** (TMDB key): Stremio title pages show *Streaming on …* for your country's subscription services, an **Open (app)** button for up to three of them that are installed (matched by app name), and **▶ Trailer**, which plays the official trailer in the YouTube app.
+ - **Jellyseerr / Overseerr**: the address and an API key (Seerr › Settings › General). Title pages (with a TMDB key) then say whether a title is on your server or requested, and show **Request** when it isn't; series request every season.
+ - **Trakt**: a code to enter at trakt.tv/activate. Leapframe scrobbles start, pause and stop with your progress (Trakt counts 80% or more as watched), for Stremio titles and server titles it knows the IMDb ID of, and adds **Up next on Trakt** (the next episode of your 12 most recently watched shows) and **Trakt watchlist** rows to the home screen.
+-- **AniList** (anime): scan to approve Leapframe on AniList, then paste the code it shows via the phone page. When an anime episode counts as watched, its AniList progress is set (finished at the last episode). Works for shows AniSkip recognises (the MyAnimeList ID comes from there).
++- **AniList** (anime): scan to approve Leapframe on AniList, then paste the code it shows via the phone page. When an anime episode counts as watched, its AniList progress is set (finished at the last episode). It needs Menu ☰ › *Skipping* › *Anime skip times* on, because the MyAnimeList ID comes from that lookup, and works for the shows it recognises.
+ - **Smart home** (Home Assistant, Node-RED, IFTTT…): a webhook address. Leapframe POSTs `{"event": "play"|"pause"|"stop", "title", "type": "movie"|"episode", "app": "Leapframe"}` as playback changes (repeats are skipped). Saving sends a `test` event. In Home Assistant: an automation with a **Webhook** trigger, then e.g. dim the lights when `trigger.json.event == "play"`.
+ 
+ ### Setting up Trakt and AniList (once, for whoever builds Leapframe)
+@@ -442,7 +457,7 @@ Copyright (C) 2026 christophyy95 and the Leapframe contributors. **Leapframe is
+ 
+ ### Welcome, help and problem reports
+ 
+-- **First run**: with no account connected, the home screen opens a short **Welcome** with *Sign in to Stremio*, *Connect a home server* (Plex, Jellyfin or Emby), *Add a TMDB key (optional)*, *Connect Trakt (optional)* and *Look around first*. It shows once per Fire TV.
++- **First run**: with no account connected, the home screen opens a short **Welcome** with *Sign in to Stremio*, *Make Stremio open Leapframe*, *Connect a home server* (Plex, Jellyfin or Emby), *Add videos on this device (optional)* (phones and tablets), *Add a TMDB key (optional)*, *Connect Trakt (optional)* and *Look around first*. It shows once per Fire TV.
+ - **Take a screenshot** (*Settings*, or Menu ☰ › *Help & info*): after an 8-second countdown, to give you time to go to the screen you want, Leapframe captures its own screen (open menus included) and shows a QR code. On your phone (same Wi-Fi) that opens a page of your last 12 screenshots; press and hold one to save it. Video itself comes out black, because Fire TV doesn't let apps capture protected video, so it's best for the home screen, search, title pages and menus.
+ - **Report a problem** (*Settings*, or Menu ☰ › *Help & info*): a QR code to the public repo's [Issues](https://github.com/christophyy95/Skip-player-releases/issues), with what to include and a button to Recent problems.
+ - **Public page**: `public/README.md` and `public/banner.png` here are published as the front page of [Skip-player-releases](https://github.com/christophyy95/Skip-player-releases) by every main build (only when they've changed).
+@@ -460,4 +475,4 @@ Trademarks: all product names, logos and brands mentioned (including Stremio, Pl
+ 
+ ### What it sends where
+ 
+-No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (details, trailers, streaming availability from JustWatch); IntroDB, SkipDB, TheIntroDB and AniSkip (to look up skip times, with Jikan to match anime by name if anime skip times are on; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; your live TV provider only if you add a playlist link; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only. Videos in a folder you choose on a phone or tablet are never sent, only names worked out from the file names. Passwords are never stored; sign-ins, keys and addresses stay on the Fire TV and out of the Stremio backup, unless you turn on the encrypted locked copy.
++No ads, tracking or analytics, and Leapframe has no servers of its own. It connects only to what you set up, plus a few public services: Stremio (your sign-in, library, add-ons and backup) and the add-ons you install; your own Plex, Jellyfin or Emby server (and plex.tv to sign in to Plex); TMDB with your own key (what you search for, details, trailers, streaming availability from JustWatch); IntroDB, SkipDB, TheIntroDB and AniSkip (to look up skip times, with Jikan to match anime by name if anime skip times are on; IntroDB receives your fixes only if you add your key); Trakt, AniList and Jellyseerr / Overseerr only if you connect them; your live TV provider only if you add a playlist link; the smart-home web address only if you add one (it receives play, pause and stop with the title); Cinemeta, metahub and TMDB image servers for details and pictures; and GitHub, to check for updates. Trailers open in the YouTube app. Watch together uses the public ntfy.sh relay for "play at 12:34"-style messages only. Videos in a folder you choose on a phone or tablet are never sent, only names worked out from the file names. Passwords are never stored; sign-ins, keys and addresses stay on the Fire TV and out of the Stremio backup, unless you turn on the encrypted locked copy.
 diff --git a/app/proguard-rules.pro b/app/proguard-rules.pro
 index fd3c312..ac80777 100644
 --- a/app/proguard-rules.pro
@@ -39,6 +225,90 @@ index fd3c312..ac80777 100644
  -keep class com.skipper.player.** { *; }
  -keep class com.brouken.player.** { *; }
  
+diff --git a/app/src/main/assets/guide.md b/app/src/main/assets/guide.md
+index 7d3b20c..a78b67b 100644
+--- a/app/src/main/assets/guide.md
++++ b/app/src/main/assets/guide.md
+@@ -1,7 +1,7 @@
+ # Getting started
+ Leapframe is the video player Stremio opens when you press play, and it can also be your whole TV app: open it from your Fire TV apps to browse, search and play straight from your Stremio add-ons, your own Plex, Jellyfin or Emby server, or both. Either way it skips the boring bits and keeps your progress up to date.
+ ## Sign in
+-The first time you open Leapframe, a short **Welcome** offers each step: sign in to Stremio, connect a home server (Plex, Jellyfin or Emby), add a TMDB key (optional), or connect Trakt (optional). You can do any of them later in **Settings › Accounts**.
++The first time you open Leapframe, a short **Welcome** offers each step: sign in to Stremio, make Stremio open Leapframe, connect a home server (Plex, Jellyfin or Emby), add a TMDB key (optional), or connect Trakt (optional). On a phone or tablet you can choose a folder of videos there too. You can do any of them later in **Settings › Accounts**.
+ Use Stremio, your own server (see *Your own Plex, Jellyfin or Emby server*), or both.
+ To make Stremio's own app open Leapframe, go to Stremio's **Settings › Player › External player** and choose **Just Player** (Leapframe installs under that name). **Settings › Accounts › Setup check** lists every step and ticks each one off as it's done.
+ For Stremio, sign in once, from **Settings › Accounts › Sign in with your phone** or the player's **Menu ☰ › Playback**. A QR code appears: scan it with your phone's camera and sign in there, so there's no typing with the remote. Your password is never saved.
+@@ -77,7 +77,7 @@ Leapframe only uses a match when the name is the same, so a show listed under an
+ # Next episode and films
+ When an episode ends, the next one is lined up from your own Stremio add-ons, picking the stream most like the one you were watching (same quality, HDR and size). An **Up next** card counts down 10 seconds: **OK** plays it now, **Back** returns to Stremio.
+ - **Instant start**: a few minutes before the end, the start of the next episode is downloaded in advance, so it begins straight away. This uses the next episode's debrid link early; turn it off in **Menu ☰ › Playback › Preload the next episode** if you'd rather it didn't.
+-- **"Still watching?"**: after 3 episodes in a row without a button press, the next one waits for you instead of counting down. You can turn this off in **Menu ☰ › Playback**.
++- **"Still watching?"**: after 3 episodes in a row without a button press, the next one waits for you instead of counting down. Change the number of episodes (1 to 10), or turn it off, in **Menu ☰ › Playback**.
+ - **Resume**: leave part-way through and it starts from there next time. **Menu ☰ › Start from the beginning** restarts it.
+ - **Episode guide**: **Menu ☰ › Episodes** (or hold **▲**) shows every episode, season by season, with pictures and descriptions, which you've watched and where you can resume. Pick one to play it.
+ - **Continue Watching** in Stremio is kept up to date with where you stopped, and episodes get a watched tick at 90%. If Stremio still shows the old place, close and reopen Stremio.
+@@ -135,7 +135,7 @@ Films with DTS or TrueHD sound play even on soundbars that can't decode them.
+ - **Next-episode countdown**: standard (10 seconds, 20 for films), 5, 10, 20 or 30 seconds, or wait for you to press OK.
+ 
+ # Subtitles
+-Subtitles always start **off**. Turn them on by holding **OK**, with the subtitle button on the controls, or in **Menu ☰ › Subtitles**.
++Subtitles start **off**, unless you change **When a video starts** in **Menu ☰ › Subtitles** to the same as last time. Turn them on by holding **OK**, with the subtitle button on the controls, or in **Menu ☰ › Subtitles**.
+ - **Language**: subtitles come on in English. Pick another language here and that show stays in it, while other shows keep the default. The languages in the video are listed first.
+ - **Default for other shows** changes the default from English.
+ - **Find subtitles online**: searches for subtitles in every language, with the best match for your file first (marked ★). The *Language* row at the top shows which languages were found.
+@@ -235,7 +235,7 @@ The free channels from the BBC, ITV, Channel 4 and others can only be played in
+ All optional, in **Settings › Accounts** (trailers and where to watch just need a TMDB key). Long addresses and keys can be typed on your phone: choose **Type on your phone** on the form.
+ - **Where to watch and trailers** (with a TMDB key): title pages say which streaming services have it in your country (information from JustWatch), with a button to open the app if you have it, and a **Trailer** button that plays in YouTube.
+ - **Trakt**: enter the code shown at trakt.tv/activate. What you watch is recorded on Trakt, and **Up next on Trakt** and **Trakt watchlist** rows appear on the home screen. For now, only people added to Leapframe's Trakt app can sign in.
+-- **AniList**: anime episodes you watch are marked on your AniList list. Scan to approve Leapframe on AniList, then paste the code it shows using your phone.
++- **AniList**: anime episodes you watch are marked on your AniList list. Turn on **Menu ☰ › Skipping › Anime skip times** as well: that's how Leapframe works out which anime it is. Scan to approve Leapframe on AniList, then paste the code it shows using your phone.
+ - **Jellyseerr / Overseerr**: with its address and API key, title pages show whether your server has a title and add a **Request** button when it doesn't.
+ - **Smart home**: paste a Home Assistant webhook address, and your lights can dim when a film starts and come up when you pause.
+ 
+@@ -255,6 +255,7 @@ All optional, in **Settings › Accounts** (trailers and where to watch just nee
+ - Only install Leapframe from its own update button or **is.gd/leapframe**, never from anywhere else.
+ - **Don't share photos of What was detected**: the stream link on it can include your private streaming account key. Recent problems is safe to share.
+ - Your Stremio password is never saved. Leapframe only keeps Stremio's sign-in, which you can remove by signing out in **Settings › Accounts**.
++- With a TMDB key, what you type in **Search** also goes to TMDB, to find people, themes and near spellings.
+ - Your backup lives in your own Stremio account and never includes your sign-in. If you turn on the **locked copy of keys and sign-ins**, that's encrypted with your passphrase, so nobody can read it without that, Stremio included.
+ - Your Plex, Jellyfin or Emby password is never saved: Plex and Quick Connect don't need one, and a typed password goes only to your server. Leapframe keeps only the sign-in your server gives it, on this Fire TV (and in the locked copy, if you turn it on). Sign out in **Settings › Accounts › Home server**.
+ - Trakt, AniList, Jellyseerr / Overseerr and Smart home sign-ins and addresses also stay on this Fire TV, unless you turn on the locked copy. Trakt is never in it.
+diff --git a/app/src/main/assets/privacy.md b/app/src/main/assets/privacy.md
+index 65a071d..dde0836 100644
+--- a/app/src/main/assets/privacy.md
++++ b/app/src/main/assets/privacy.md
+@@ -10,6 +10,8 @@ WHAT LEAPFRAME KEEPS ON YOUR FIRE TV
+ • Settings, skip times you fix, resume points, the episode you got to, subtitle and sound choices for each show, and this week's watching totals.
+ • Profiles: each profile's own settings and watch history. An extra profile that shares another profile's sign-ins keeps its Continue watching and ticks here, on this Fire TV only.
+ • Videos on this device (phones and tablets, only if you choose a folder): the folders you chose, the names of the video and subtitle files in them, and the artwork, descriptions, skip times and age ratings saved so they work offline. Leapframe can't see your other files, and never copies, changes or sends your videos. What you watch with no connection is kept until it can be sent to the services you've connected.
++• Your last few searches, and the last 12 pictures you took with Take a screenshot. They're never in the Stremio backup.
++• Temporary copies that make things open faster: posters, show details and, if "Preload the next episode" is on, the start of the next episode. Older ones clear themselves.
+ • Sign-ins and keys: the sign-in key Stremio gives Leapframe (never your password), your home server's sign-in token, and your TMDB, IntroDB, Trakt, AniList, Jellyseerr / Overseerr and smart-home details, if you add them.
+ • Live TV, only if you add it: your playlist link (which can hold your provider's login), the channels and TV guide read from it, your favourites and the last few channels you watched. The link is never in the ordinary Stremio backup; the names of your favourite channels are.
+ • The parental PIN, kept only as a scrambled code (a hash), never as the PIN itself.
+@@ -31,11 +33,11 @@ WHAT IS SENT, AND TO WHOM
+ Leapframe only sends what each feature needs:
+ • Stremio (api.strem.io, link.stremio.com, Cinemeta) and the add-ons you install: your sign-in key, your library, progress and watched ticks (from the main profile, or a profile signed in with its own account), titles you search for, the name of what you're playing (worked out from the stream's title or file name, to find which show or film it is), and the IMDb ID of what you're looking at, to find streams and details.
+ • Your streaming or debrid services, through the links your add-ons provide: the video requests themselves. If "Preload the next episode" is on, the next episode's link is opened about 5 minutes early.
+-• Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
++• Your own Plex, Jellyfin or Emby server, and plex.tv when you sign in to Plex: your sign-in, what you search for, what you play and where you are, so the server can carry on from the same place (not for profiles sharing another profile's server sign-in).
+ • Your live TV provider, only if you add a playlist link: requests for the playlist, the TV guide, the channel logos and the channel you're watching, at the addresses in your playlist. Some of these go to whoever hosts a logo or channel. If a link doesn't start with https, others on the same network could read it, as in any player.
+ • Skip-time databases (IntroDB, SkipDB, TheIntroDB, and AniSkip if you turn on Anime skip times): the IMDb or anime ID, season, episode and running time of what you're playing. To find the anime ID, the show's name and season go to Jikan, a public MyAnimeList lookup. Your skip fixes go to IntroDB only if you add your own IntroDB key.
+ • If you choose a folder of videos on a phone or tablet: names worked out from the file names go to Stremio's catalogue (Cinemeta) to find which titles they are. After that they're looked up like anything else you play: skip-time databases, image servers and, with your own key, TMDB. The videos themselves are never sent.
+-• TMDB, with your own key: IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
++• TMDB, with your own key: what you type in Leapframe's search, your device's country (to list what's on Netflix there), and IMDb IDs of titles for details, recommendations, trailers, age ratings (for the age limit) and "Streaming on" information, which JustWatch provides to TMDB.
+ • OpenSubtitles' Stremio add-on and your subtitle add-ons, when you search for subtitles: the title's IMDb ID, with the season and episode.
+ • Trakt and AniList, only if you connect them: what you watch and how far you got.
+ • Jellyseerr / Overseerr, only if you connect it: the titles you look at and the ones you request.
+@@ -52,7 +54,7 @@ CHILDREN
+ Leapframe collects nothing about children or anyone else. The kids timer, the parental PIN and the age limit work entirely on the Fire TV. The age limit asks TMDB for a title's rating, using only the title's ID.
+ 
+ YOUR CHOICES
+-Every connection beyond Stremio and the skip-time databases is optional and can be turned off or signed out of in Settings. Settings › Accounts › Live TV › Remove live TV deletes the playlist link and its channels. Signing out removes that sign-in from the Fire TV. To delete the locked copy, use Settings › Backup & data › Locked copy of keys and sign-ins › Delete the locked copy. To delete the Stremio backup, remove Leapframe's backup entry from your Stremio account, or ask Stremio to delete your account.
++Every connection beyond Stremio, the skip-time databases, pictures and the check for updates is optional and can be turned off or signed out of in Settings. Settings › Accounts › Live TV › Remove live TV deletes the playlist link and its channels. Signing out removes that sign-in from the Fire TV. To delete the locked copy, use Settings › Backup & data › Locked copy of keys and sign-ins › Delete the locked copy. To delete the Stremio backup, remove Leapframe's backup entry from your Stremio account, or ask Stremio to delete your account.
+ 
+ SECURITY
+ Sign-ins stay in Leapframe's private storage on the Fire TV, unless you turn on the locked copy. Stream links can contain your streaming account's key, so don't share photos of Help & info › What was detected. Only install Leapframe from its own update button or is.gd/leapframe.
 diff --git a/app/src/main/java/com/skipper/player/AgeRating.kt b/app/src/main/java/com/skipper/player/AgeRating.kt
 index 796f7b1..f0f8db0 100644
 --- a/app/src/main/java/com/skipper/player/AgeRating.kt
@@ -339,6 +609,28 @@ index a047975..fc01877 100644
      fun load(url: String?, into: ImageView, widthPx: Int, keep: Boolean = false, fallback: String? = null) {
          if (url != null && into.tag == url && into.drawable != null) return   // already showing it
          into.tag = url
+diff --git a/app/src/main/java/com/skipper/player/Integrations.kt b/app/src/main/java/com/skipper/player/Integrations.kt
+index 9f36b58..f6324ed 100644
+--- a/app/src/main/java/com/skipper/player/Integrations.kt
++++ b/app/src/main/java/com/skipper/player/Integrations.kt
+@@ -108,7 +108,7 @@ object Integrations {
+     fun anilist(a: Activity, store: SkipStore, say: (String) -> Unit, then: () -> Unit) {
+         if (!AniList.available) { Sheet.message(a, "AniList", "AniList isn't set up in this build of Leapframe yet."); return }
+         if (store.anilistToken != null) {
+-            Sheet.list(a, "AniList", "Signed in as ${store.anilistUser ?: "you"}. Anime episodes you watch are marked on your list (when online skip times know the show).", eyebrow = "AniList") {
++            Sheet.list(a, "AniList", "Signed in as ${store.anilistUser ?: "you"}. Anime episodes you watch are marked on your list while Menu ☰ › Skipping › Anime skip times is on in the player: that's how Leapframe works out which anime it is.", eyebrow = "AniList") {
+                 listOf(Sheet.Row("Sign out of AniList") { store.anilistToken = null; store.anilistUser = null; say("Signed out of AniList"); then() })
+             }
+             return
+@@ -142,7 +142,7 @@ object Integrations {
+                         val name = if (t.length > 20) AniList.userName(t) else null
+                         a.runOnUiThread {
+                             if (name == null) say("That code didn't work. Copy the whole code AniList shows and try again.")
+-                            else { store.anilistToken = t; store.anilistUser = name; sh.dismiss(); say("Connected to AniList as $name"); then() }
++                            else { store.anilistToken = t; store.anilistUser = name; sh.dismiss(); say("Connected to AniList as $name. To mark episodes, turn on Menu ☰ › Skipping › Anime skip times while playing something."); then() }
+                         }
+                     }.start()
+                 },
 diff --git a/app/src/main/java/com/skipper/player/JellyfinDetailsActivity.kt b/app/src/main/java/com/skipper/player/JellyfinDetailsActivity.kt
 index e83e248..34f08e0 100644
 --- a/app/src/main/java/com/skipper/player/JellyfinDetailsActivity.kt
@@ -2282,7 +2574,7 @@ index 6db953e..1a915f5 100644
  import java.util.Date
  
 diff --git a/app/src/main/java/com/skipper/player/PlayerMenu.kt b/app/src/main/java/com/skipper/player/PlayerMenu.kt
-index b048071..d2331ea 100644
+index b048071..15ed903 100644
 --- a/app/src/main/java/com/skipper/player/PlayerMenu.kt
 +++ b/app/src/main/java/com/skipper/player/PlayerMenu.kt
 @@ -2,64 +2,18 @@
@@ -2376,9 +2668,24 @@ index b048071..d2331ea 100644
  internal fun PlayerActivity.showList(title: String, m: MenuBuilder, onDismiss: (() -> Unit)? = null, subtitle: String? = null, eyebrow: String? = null) {
      val rows = rowsOf(m).map { it.copy(closes = true) }
      Sheet.list(this, title, subtitle, eyebrow = eyebrow, onDismiss = onDismiss) { rows }
-@@ -637,16 +579,6 @@ internal fun PlayerActivity.framePct(units: Int): String {
+@@ -560,7 +502,10 @@ internal fun PlayerActivity.showSettingsMenu(startAt: Int, back: () -> Unit) {
+     menuPage("Playback", startAt, back, subtitle = "Autoplay, pausing, the screensaver and the kids timer") { m ->
+         m.add("Play the next episode or film automatically: ${onOff(store.autoNext)}") { store.autoNext = !store.autoNext }
+         if (popOut != null) m.add("Pop out when you leave while it's playing: ${onOff(store.popOutOnLeave)}") { store.popOutOnLeave = !store.popOutOnLeave; popOut?.update() }
+-        m.add("Ask \"Still watching?\" after 3 episodes: ${onOff(store.askStillWatching)}") { store.askStillWatching = !store.askStillWatching }
++        m.add("Ask \"Still watching?\": ${stillWatchingLabel(store.stillWatchingAfter)}") {
++            val steps = listOf(0, 1, 2, 3, 4, 5, 6, 8, 10)
++            store.stillWatchingAfter = steps[(steps.indexOf(store.stillWatchingAfter) + 1) % steps.size]
++        }
+         m.add("Details and \"Ends at\" when paused: ${onOff(store.pauseInfo)}") {
+             store.pauseInfo = !store.pauseInfo
+             updatePauseInfo()
+@@ -635,17 +580,9 @@ internal fun PlayerActivity.framePct(units: Int): String {
+     return if (v % 1.0 == 0.0) "${v.toInt()}%" else "%.1f%%".format(v)
+ }
  
- internal fun PlayerActivity.onOff(b: Boolean) = if (b) "ON" else "OFF"
+-internal fun PlayerActivity.onOff(b: Boolean) = if (b) "ON" else "OFF"
++internal fun stillWatchingLabel(episodes: Int) = when (episodes) { 0 -> "Off"; 1 -> "after every episode"; else -> "after $episodes episodes" }
  
 -internal fun PlayerActivity.backupStatus(): String {
 -    val at = store.lastBackupAt
@@ -2389,16 +2696,16 @@ index b048071..d2331ea 100644
 -            (if (System.currentTimeMillis() - at > 20 * 3600_000L) " " + android.text.format.DateFormat.getDateFormat(this).format(Date(at)) else "")
 -    }
 -}
--
++internal fun PlayerActivity.onOff(b: Boolean) = if (b) "ON" else "OFF"
+ 
  internal fun PlayerActivity.languageName(code: String): String =
      try { java.util.Locale.forLanguageTag(code).displayLanguage.ifEmpty { code } } catch (e: Exception) { code }
- 
 diff --git a/app/src/main/java/com/skipper/player/PlayerNext.kt b/app/src/main/java/com/skipper/player/PlayerNext.kt
 new file mode 100644
-index 0000000..6bd0e1a
+index 0000000..664be41
 --- /dev/null
 +++ b/app/src/main/java/com/skipper/player/PlayerNext.kt
-@@ -0,0 +1,312 @@
+@@ -0,0 +1,313 @@
 +@file:OptIn(UnstableApi::class)
 +
 +package com.skipper.player
@@ -2581,8 +2888,9 @@ index 0000000..6bd0e1a
 +
 +internal fun PlayerActivity.startCountdown(next: Pair<EpisodeRef, StreamOption>) {
 +    pendingNext = next
-+    // After 3 episodes in a row with no button pressed, ask instead of counting down
-+    stillWatching = store.askStillWatching && autoEpisodesInRow >= 2
++    // After a few episodes in a row with no button pressed, ask instead of counting down
++    val after = store.stillWatchingAfter
++    stillWatching = after > 0 && autoEpisodesInRow >= after - 1
 +    val secs = countdownSeconds(film = next.first.season <= 0)
 +    waitForOk = !stillWatching && secs < 0
 +    countdown = secs.coerceAtLeast(1)
@@ -3695,7 +4003,7 @@ index 599f9cf..89dad4e 100644
      fun color(a: Activity, id: Int): Int = Theme.color(a, id)
  
 diff --git a/app/src/main/java/com/skipper/player/SkipStore.kt b/app/src/main/java/com/skipper/player/SkipStore.kt
-index f80c340..c03fead 100644
+index f80c340..942e933 100644
 --- a/app/src/main/java/com/skipper/player/SkipStore.kt
 +++ b/app/src/main/java/com/skipper/player/SkipStore.kt
 @@ -21,9 +21,6 @@ class SkipStore(context: Context, forProfile: String? = null) {
@@ -3744,6 +4052,20 @@ index f80c340..c03fead 100644
      var subtitlesOn: Boolean
          get() = prefs.getBoolean("subsOn", false)
          set(v) { edit().putBoolean("subsOn", v).apply() }
+@@ -423,9 +411,10 @@ class SkipStore(context: Context, forProfile: String? = null) {
+         get() = prefs.getBoolean("nightMode", false)
+         set(v) { edit().putBoolean("nightMode", v).apply() }
+ 
+-    var askStillWatching: Boolean
+-        get() = prefs.getBoolean("stillWatching", true)
+-        set(v) { edit().putBoolean("stillWatching", v).apply() }
++    /** Episodes in a row with no button pressed before "Still watching?" asks; 0 never asks. It used to be on or off ("stillWatching"), at 3. */
++    var stillWatchingAfter: Int
++        get() = int("stillWatchingAfter", if (prefs.getBoolean("stillWatching", true)) 3 else 0)
++        set(v) = setInt("stillWatchingAfter", v)
+ 
+     // Integrations (sign-ins and keys stay out of the ordinary backup; see [Vault])
+     var traktAccess: String? get() = prefs.getString("trakt.access", null); set(v) { prefs.edit().putString("trakt.access", v).apply() }
 diff --git a/app/src/main/java/com/skipper/player/Stremio.kt b/app/src/main/java/com/skipper/player/Stremio.kt
 index 606d694..63cada0 100644
 --- a/app/src/main/java/com/skipper/player/Stremio.kt
@@ -3933,10 +4255,10 @@ index 99fca8b..153bb5b 100644
  </resources>
 diff --git a/app/src/test/java/com/skipper/player/PlayerGuardsTest.kt b/app/src/test/java/com/skipper/player/PlayerGuardsTest.kt
 new file mode 100644
-index 0000000..83dccdd
+index 0000000..390fc18
 --- /dev/null
 +++ b/app/src/test/java/com/skipper/player/PlayerGuardsTest.kt
-@@ -0,0 +1,135 @@
+@@ -0,0 +1,158 @@
 +package com.skipper.player
 +
 +import android.content.Intent
@@ -4054,6 +4376,29 @@ index 0000000..83dccdd
 +        assertFalse(a.stillOn(ep))
 +    }
 +
++    @Test fun stillWatchingAsksAfterTheChosenNumberOfEpisodes() {
++        val a = open()
++        val next = EpisodeRef(1, 2, "Next") to StreamOption("http://127.0.0.1:9/next.mkv", "", "x", 1)
++        fun asksAfter() = (1..12).firstOrNull { finished ->
++            a.autoEpisodesInRow = finished - 1   // the first was started by hand
++            a.startCountdown(next)
++            a.stillWatching.also { a.cancelNext() }
++        }
++        assertEquals(3, asksAfter())
++        for (n in listOf(1, 2, 5, 10)) {
++            a.store.stillWatchingAfter = n
++            assertEquals(n, asksAfter())
++        }
++        a.store.stillWatchingAfter = 0
++        assertEquals(null, asksAfter())
++    }
++
++    /** It used to be on or off: off stays off. */
++    @Test fun stillWatchingKeepsAnOldOff() {
++        app.getSharedPreferences(Profiles.prefsFile(Profiles.MAIN), 0).edit().putBoolean("stillWatching", false).commit()
++        assertEquals(0, SkipStore(app, Profiles.MAIN).stillWatchingAfter)
++    }
++
 +    @Test fun times() {
 +        assertEquals("0:00", Ui.time(-5))
 +        assertEquals("1:05", Ui.time(65_000))
@@ -4070,6 +4415,33 @@ index 0000000..83dccdd
 +            assertEquals(week(2025, 12, 31), week(2026, 1, 1))
 +            assertFalse(week(2025, 12, 31) == week(2025, 1, 1))
 +        } finally { java.util.Locale.setDefault(before) }
++    }
++}
+diff --git a/app/src/test/java/com/skipper/player/PolicyCopiesTest.kt b/app/src/test/java/com/skipper/player/PolicyCopiesTest.kt
+new file mode 100644
+index 0000000..a93e0fd
+--- /dev/null
++++ b/app/src/test/java/com/skipper/player/PolicyCopiesTest.kt
+@@ -0,0 +1,21 @@
++package com.skipper.player
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++import java.io.File
++
++/** The privacy policy is kept in three places, and they have to say the same. */
++class PolicyCopiesTest {
++    /** The checks run in the app folder, or the one above it. */
++    private fun file(path: String) = listOf(File(path), File("../$path")).first { it.exists() }
++
++    /** The words only: the app's copy has capitals for headings and • for bullets. */
++    private fun words(path: String) = file(path).readLines()
++        .map { it.replace(Regex("^(#+|[-•]) "), "").trim('_', ' ').uppercase() }.filter { it.isNotEmpty() }
++
++    @Test fun theyMatch() {
++        val inApp = words("app/src/main/assets/privacy.md")
++        assertEquals(inApp, words("PRIVACY.md"))
++        assertEquals(inApp, words("public/PRIVACY.md"))
 +    }
 +}
 diff --git a/app/src/test/java/com/skipper/player/StremioLibraryTest.kt b/app/src/test/java/com/skipper/player/StremioLibraryTest.kt
