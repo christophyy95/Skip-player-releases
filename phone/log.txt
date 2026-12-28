@@ -1,3 +1,4 @@
+NOTE    the simulated phone's home screen froze: closing its message
 PASSED  welcome
 PASSED  settings
 PASSED  home_server
