@@ -3,11 +3,12 @@
  "results": [
   {
    "name": "Play on TV: a phone is let in with a code, and starts a film where it left off",
-   "result": "passed",
-   "why": "",
-   "picture": null,
+   "result": "failed",
+   "why": "the phone couldn't pause it",
+   "picture": "003-problem-play-on-tv-a-phone-is-let-in-with-a-code-and-starts-.jpg",
+   "log": "12-28 18:20:32.098  1312  1312 D NowPlayingListener: updateNowPlayingNotification with controller: NowPlayingMediaController {packageName = com.brouken.player, state = 3, metadata = null, null, null}\n12-28 18:20:32.104   725   725 V AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=3, position=124864, buffered position=196765, speed=1.0, updated=53737, actions=7339995, custom actions=[], active item id=0, error=null}\n12-28 18:20:32.106   725   725 V AvrcpMediaPlayerWrapper: trySendMediaUpdate(): Metadata has been updated for com.brouken.player\n12-28 18:20:32.106   725   725 V AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=3, position=124876, buffered position=196811, speed=1.0, updated=53740, actions=7339995, custom actions=[], active item id=0, error=null}\n12-28 18:20:32.107   725   725 W AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player tried to update with no new data\n12-28 18:20:32.117  1312  1312 D NowPlayingListener: updateNowPlayingNotification with controller: NowPlayingMediaController {packageName = com.brouken.player, state = 3, metadata = null, null, null}",
    "notes": [],
-   "seconds": 16
+   "seconds": 17
   },
   {
    "name": "Play on TV: over something already playing, and Back goes home",
@@ -15,7 +16,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 28
+   "seconds": 26
   },
   {
    "name": "Play on TV: a menu open on the TV doesn't get in the way",
@@ -23,7 +24,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 29
+   "seconds": 26
   },
   {
    "name": "Play on TV: says why when it can't, and stops when taken away",
@@ -31,7 +32,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 26
+   "seconds": 25
   },
   {
    "name": "Play on TV: with the screensaver on, it starts after a press on the remote",
@@ -39,7 +40,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 22
+   "seconds": 21
   }
  ]
 }
