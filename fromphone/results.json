@@ -7,7 +7,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 16
+   "seconds": 15
   },
   {
    "name": "Play on TV: over something already playing, and Back goes home",
@@ -15,7 +15,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 24
+   "seconds": 25
   },
   {
    "name": "Play on TV: a menu open on the TV doesn't get in the way",
@@ -23,7 +23,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 32
+   "seconds": 27
   },
   {
    "name": "Play on TV: says why when it can't, and stops when taken away",
@@ -39,7 +39,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 21
+   "seconds": 20
   }
  ]
 }
