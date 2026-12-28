@@ -1,8 +1,8 @@
 diff --git a/.github/tv/check_server.py b/.github/tv/check_server.py
-index 68236ab..2887f0d 100644
+index 68236ab..ea0e596 100644
 --- a/.github/tv/check_server.py
 +++ b/.github/tv/check_server.py
-@@ -215,6 +215,25 @@ def autoplay(tv):
+@@ -215,6 +215,27 @@ def autoplay(tv):
      tv.expect_moving()
  
  
@@ -15,8 +15,10 @@ index 68236ab..2887f0d 100644
 +    tv.choose("Season 1", "2.  Chapter 2")
 +    tv.wait_playing()
 +    tv.menu("Playback")
-+    tv.choose("Ask \"Still watching?\": after every episode")
-+    tv.go_to("Ask \"Still watching?\": after 2 episodes")
++    tv.go_to("Ask \"Still watching?\"")
++    tv.wait("After every episode")
++    tv.press("ok", gap=0.7)
++    tv.wait("After 2 episodes", why="OK didn't change the number of episodes")
 +    tv.picture("still watching setting")
 +    tv.leave_menus()
 +    tv.wait("Play now  ·", timeout=60, why="it didn't count down after the first episode")
@@ -2574,7 +2576,7 @@ index 6db953e..1a915f5 100644
  import java.util.Date
  
 diff --git a/app/src/main/java/com/skipper/player/PlayerMenu.kt b/app/src/main/java/com/skipper/player/PlayerMenu.kt
-index b048071..15ed903 100644
+index b048071..374b0f6 100644
 --- a/app/src/main/java/com/skipper/player/PlayerMenu.kt
 +++ b/app/src/main/java/com/skipper/player/PlayerMenu.kt
 @@ -2,64 +2,18 @@
@@ -2685,7 +2687,7 @@ index b048071..15ed903 100644
  }
  
 -internal fun PlayerActivity.onOff(b: Boolean) = if (b) "ON" else "OFF"
-+internal fun stillWatchingLabel(episodes: Int) = when (episodes) { 0 -> "Off"; 1 -> "after every episode"; else -> "after $episodes episodes" }
++internal fun stillWatchingLabel(episodes: Int) = when (episodes) { 0 -> "Off"; 1 -> "After every episode"; else -> "After $episodes episodes" }
  
 -internal fun PlayerActivity.backupStatus(): String {
 -    val at = store.lastBackupAt

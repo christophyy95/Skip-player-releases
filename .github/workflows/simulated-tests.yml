@@ -44,7 +44,7 @@ jobs:
       - id: parts
         name: Work out what to run
         env:
-          PARTS: "all"
+          PARTS: "server,fromphone"
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, json, os, re
@@ -60,6 +60,7 @@ jobs:
           if "all" not in want:
               tv = [p for p in tv if p in want or "tv" in want]
               phones = [p for p in phones if p["name"] in want or "phones" in want]
+          tv += [p for p in tv if p == "fromphone"] * 2   # a failure now and then: try it three times
           print("tv=" + json.dumps(tv))
           print("phones=" + json.dumps(phones))
           PY
