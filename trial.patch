@@ -1,8 +1,41 @@
 diff --git a/.github/tv/check_skipping.py b/.github/tv/check_skipping.py
-index 0e68974..c21653c 100644
+index 0e68974..78b62be 100644
 --- a/.github/tv/check_skipping.py
 +++ b/.github/tv/check_skipping.py
-@@ -186,6 +186,26 @@ def credits(tv):
+@@ -23,6 +23,20 @@ def past_intro(tv, why="the intro wasn't skipped"):
+     return tv.expect_position(97, 125, why, timeout=25)
+ 
+ 
++def skips_to_the_end(tv, start_of_credits):
++    """The player finishes as the credits start. (Its message goes with it, often too soon to be seen here.)"""
++    at, give_up = 0, time.time() + 30   # played through, the video would take longer than that
++    while time.time() < give_up:
++        state, now = tv.session()
++        if state not in (3, 6):
++            return
++        at = now / 1000
++        if start_of_credits + 8 < at < 599:   # 600 is the very end
++            raise Failed(f"it's still playing at {at:.0f} s: the credits weren't skipped to the very end")
++        time.sleep(0.3)
++    raise Failed(f"the player didn't finish at the credits (at {at:.0f} s)")
++
++
+ @check("The intro is skipped by itself, from the file's chapters")
+ def auto(tv):
+     start(tv)
+@@ -170,10 +184,7 @@ def recap(tv):
+ @check("Credits are skipped to the end, and the counts add up")
+ def credits(tv):
+     start(tv, at=550)
+-    tv.wait("Skipped credits", timeout=30)
+-    time.sleep(4)
+-    if tv.session()[0] == 3:
+-        raise Failed("the player didn't finish after the credits")
++    skips_to_the_end(tv, 560)
+     start(tv, fresh=False)
+     tv.wait("Skipped intro", timeout=30)
+     tv.press("left", gap=1)
+@@ -186,6 +197,23 @@ def credits(tv):
          raise Failed(f"expected 2 skips with 1 undone: {text[:300]}")
  
  
@@ -20,10 +53,7 @@ index 0e68974..c21653c 100644
 +            raise Failed(f"What was detected doesn't list {line}: {text[:500]}")
 +    tv.stop()
 +    tv.play("anime.mkv", name=E1, extras="--ei position 530000")
-+    tv.wait("Skipped credits", timeout=30)
-+    time.sleep(2)
-+    if tv.session()[0] == 3:
-+        raise Failed("it played the 3 seconds left after the credits")
++    skips_to_the_end(tv, 540)
 +
 +
  @check("A real show: identified, and its skip times found online", soft=True)
@@ -51,9 +81,18 @@ index 494da3b..b264846 100644
  command -v mkvmerge > /dev/null || sudo apt-get install -yq mkvtoolnix > /dev/null
  mkvmerge -q -o zipped.mkv --compression -1:zlib episode.mkv
 diff --git a/README.md b/README.md
-index ffb1d7a..af3631c 100644
+index ffb1d7a..e81f0a9 100644
 --- a/README.md
 +++ b/README.md
+@@ -86,7 +86,7 @@ When an episode or film starts, Leapframe:
+ It then skips automatically, or shows a **Skip** button (press OK) if auto-skip is off. After a skip, **◀** within 6 seconds undoes it and puts you back where you were (the Skip button then stays, in case you change your mind). Two exceptions, both changeable in Menu ☰ › *Skipping*:
+ 
+ - **Recaps** are skipped only if you watched an earlier episode of the show in the last day (or Leapframe just played the one before). Coming back after a break, you get a Skip button instead, in case you want the reminder.
+-- **Film credits** get a **Skip credits** button instead of skipping by themselves, so you don't miss mid- or after-credits scenes. TV episodes still skip straight to the next one.
++- **Film credits** get a **Skip credits** button instead of skipping by themselves, so you don't miss mid- or after-credits scenes. TV episodes still skip straight to the next one, unless the online times leave over 4 minutes of credits: those are often too early and would cut the episode short, so you get a button. When the databases disagree about an episode's credits, the latest start is used.
+ 
+ **Fixing a time:** pause at the right moment, press **Menu ☰ › Skipping › Fix the skip times for this video** and choose:
+ 
 @@ -126,7 +126,7 @@ While the countdown runs, an **Up next** card shows the next episode's still, ti
  - **Jumping to the end of a film** doesn't count as finishing it: instead of returning to Stremio, Leapframe pauses and offers *Go back to* where you were, *Watch the last minute*, or *I've finished*.
  - **More like this when paused**: similar titles (TMDB's recommendations with your key, otherwise top titles in the same genre). So nothing covers the episode details, the strip waits just below the screen and a line under the details names one title after another every 3 s. Press ▼ to scroll down to it: the details slide up and the controls step aside. ◀ ▶ move along, OK opens a title, Back or ▲ scrolls back up to the play button.
@@ -64,18 +103,60 @@ index ffb1d7a..af3631c 100644
  - **Kids timer** (Menu ☰ › *Playback*): 30, 45, 60, 90 or 120 minutes of watching (paused time doesn't count). When it runs out, playback stops with a "Time's up!" screen; a grown-up holds OK for 5 seconds (and types the parental PIN, if there is one) for 30 more minutes or to turn it off. Back returns to Stremio. It starts fresh at 5am each day, and keeps counting across episodes and restarts until a grown-up extends or changes it.
  - **Parental controls** (*Settings* › *Profiles & parental controls*, off by default, set separately for each profile): a 4-digit PIN, typed on an on-screen number pad. A PIN set on one profile doesn't affect the others. Once set, it's needed to open Settings (you can switch that off), to change the kids timer, and to give more time when it runs out. With a TMDB key you can also pick an **age limit** (*U and PG only*, *up to 12* or *up to 15*): each new show or film then waits behind a dark screen while its rating is checked (your country's, then the UK's, then the US's), and anything rated above the limit, or with no rating found, needs the PIN. Episodes of a show you've allowed play straight on. After five wrong PINs it waits a minute. The PIN is kept as a scrambled code on this Fire TV only, never in the backup (except the encrypted locked copy, if you turn it on). Forgotten it? Fire TV *Settings › Applications › Manage installed applications › Leapframe › Clear data*, then sign in and restore your backup.
 diff --git a/app/src/main/assets/guide.md b/app/src/main/assets/guide.md
-index a78b67b..5b4acd6 100644
+index a78b67b..78b1ee7 100644
 --- a/app/src/main/assets/guide.md
 +++ b/app/src/main/assets/guide.md
-@@ -59,7 +59,7 @@ When something starts playing, Leapframe works out what it is and looks up its s
+@@ -58,8 +58,9 @@ Where this guide says to press **OK**, tap; where it says to hold **OK**, press
+ When something starts playing, Leapframe works out what it is and looks up its skip times in free online databases (SkipDB, IntroDB and TheIntroDB). Intros, recaps and credits are then skipped for you.
  - **Recaps** are skipped only if you watched the show recently. Coming back after a break, you get a **Skip** button instead, in case you want the reminder.
  - **Film credits** get a **Skip credits** button instead of skipping by themselves, so you don't miss scenes during or after the credits.
++- **Very long credits** in an episode (over 4 minutes, going by the online databases) also get a **Skip credits** button, because the time is often too early and would cut the episode short.
  - **Scenes after the credits** are marked on the progress bar when they're known, and *Skip credits* becomes *Skip to after-credits scene*.
 -- **Chapters**: many files have chapters built in. They show as marks on the progress bar, **Menu ☰ › Chapters** jumps to one, and chapters called things like *Intro* or *Credits* are used as skip times when the databases don't know them.
 +- **Chapters**: many files have chapters built in. They show as marks on the progress bar, **Menu ☰ › Chapters** jumps to one, and chapters called things like *Intro*, *OP1* or *Credits* are used as skip times when the databases don't know them.
  Skipped something you wanted to see? Press **◀** within a few seconds of a skip and it puts you back. If the skip was wrong, press **Menu ☰** straight afterwards: the first item fixes it.
  Prefer to press a button yourself? **Menu ☰ › Skipping** lets you choose for intros, recaps and credits separately: **Skip automatically**, **Show a Skip button** or **Leave alone**. While a show is playing, the same page can set a different choice for just that show (say, always watch the theme song of one show).
  **Menu ☰ › Skipping** also has the recap and film credits choices, and **Anime skip times** (an extra database for anime).
+diff --git a/app/src/main/java/com/skipper/player/OnDevice.kt b/app/src/main/java/com/skipper/player/OnDevice.kt
+index 77995c4..fd87b98 100644
+--- a/app/src/main/java/com/skipper/player/OnDevice.kt
++++ b/app/src/main/java/com/skipper/player/OnDevice.kt
+@@ -327,7 +327,7 @@ object OnDevice {
+             val id = v.imdb
+             val anime = if (id != null && store.animeLookups && !v.movie) SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, v.info, length) } else null
+             val sources = SkipSources.sources(id, v.season, v.episode, length, anime)
+-            val a = SkipSources.fetch(sources)
++            val a = SkipSources.fetch(sources, season = v.season)
+             if (a.failed.isNotEmpty() && !Net.online(store.app)) break
+             change(v.uri) { it.copy(
+                 durationMs = length,
+diff --git a/app/src/main/java/com/skipper/player/PlayerActivity.kt b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+index 2cacbd0..4a84d5b 100644
+--- a/app/src/main/java/com/skipper/player/PlayerActivity.kt
++++ b/app/src/main/java/com/skipper/player/PlayerActivity.kt
+@@ -1079,7 +1079,7 @@ open class PlayerActivity : Activity() {
+             if (id != null) loadDetails(id, ep) { post(it) }
+             val anime = if (store.animeLookups && !ep.movie) SkipSources.Source("AniSkip") { AniSkip.lookup(store, id, ep, dur) } else null
+             val sources = SkipSources.sources(id, ep.season, ep.episode, dur, anime)
+-            val answer = SkipSources.fetch(sources) { a -> post { useOnline(a) } }
++            val answer = SkipSources.fetch(sources, season = ep.season) { a -> post { useOnline(a) } }
+             val failed = (if (searchFailed != null) listOf("Stremio's catalogue") else emptyList()) + answer.failed
+             if (failed.isNotEmpty() && retry == 0)
+                 ProblemLog.add("Skip-time lookup for ${ep.label}: couldn't reach ${failed.joinToString(" or ")}" + (searchFailed?.let { " ($it)" } ?: ""))
+@@ -1257,11 +1257,13 @@ open class PlayerActivity : Activity() {
+     /**
+      * Recaps are skipped only if you watched an earlier episode in the last day (otherwise you may want
+      * the reminder, so you get a button). Film credits get a button so after-credits scenes aren't missed.
++     * So do an episode's if they'd be too long to be right.
+      */
+     internal fun autoSkipAllowed(seg: Segment): Boolean {
+         val ep = info ?: return true
+         if (seg.type == "credits" && ep.movie && store.filmCreditsButton) return false
+         if (seg.type == "credits" && known("postcredits", player?.duration ?: 0L) != null) return false   // there's a scene after: ask
++        if (!ep.movie && seg.tooLongForCredits(player?.duration ?: 0L)) return false
+         if (seg.type == "recap" && !ep.movie && store.smartRecap && !watchedEarlierEpisodeRecently(ep)) return false
+         return true
+     }
 diff --git a/app/src/main/java/com/skipper/player/PlayerExtras.kt b/app/src/main/java/com/skipper/player/PlayerExtras.kt
 index a934f27..423ce1a 100644
 --- a/app/src/main/java/com/skipper/player/PlayerExtras.kt
@@ -173,10 +254,10 @@ index a934f27..423ce1a 100644
  
  // ---------- "More like this" on the pause screen ----------
 diff --git a/app/src/main/java/com/skipper/player/Segment.kt b/app/src/main/java/com/skipper/player/Segment.kt
-index 1651d96..7adfcca 100644
+index 1651d96..f912e96 100644
 --- a/app/src/main/java/com/skipper/player/Segment.kt
 +++ b/app/src/main/java/com/skipper/player/Segment.kt
-@@ -23,6 +23,13 @@ data class Segment(
+@@ -23,6 +23,17 @@ data class Segment(
          return copy(start = durationMs - start, end = durationMs - end, fromEnd = false)
      }
  
@@ -187,10 +268,14 @@ index 1651d96..7adfcca 100644
 +        else -> minOf(end, durationMs)
 +    }
 +
++    /** Credits from a database that leave over 4 minutes: they often start before the episode is really over. */
++    fun tooLongForCredits(durationMs: Long) =
++        type == "credits" && source != "yours" && source != "chapters" && durationMs - start > 240_000
++
      fun toJson(): JSONObject = JSONObject()
          .put("type", type)
          .put("start", start)
-@@ -43,6 +50,7 @@ data class Segment(
+@@ -43,6 +54,7 @@ data class Segment(
              "recap" -> "Recap"
              "intro" -> "Intro"
              "credits" -> "Credits"
@@ -199,10 +284,19 @@ index 1651d96..7adfcca 100644
          }
      }
 diff --git a/app/src/main/java/com/skipper/player/SkipSources.kt b/app/src/main/java/com/skipper/player/SkipSources.kt
-index 92232c3..1c83c30 100644
+index 92232c3..ebd7dd1 100644
 --- a/app/src/main/java/com/skipper/player/SkipSources.kt
 +++ b/app/src/main/java/com/skipper/player/SkipSources.kt
-@@ -24,13 +24,15 @@ object SkipSources {
+@@ -11,7 +11,7 @@ import java.util.concurrent.LinkedBlockingQueue
+  *  - IntroDB (api.introdb.app): intro (and others if present); times in seconds
+  *  - TheIntroDB (api.theintrodb.org, no relation to IntroDB): intro, recap, credits; lists, times in ms
+  * They're asked at the same time and each answer is used as it arrives. When two have the same type,
+- * the earlier one in the list wins, whichever answered first.
++ * the earlier one in the list wins, whichever answered first. An episode's credits are the exception: see [settleCredits].
+  */
+ object SkipSources {
+ 
+@@ -24,19 +24,21 @@ object SkipSources {
      /**
       * The databases for one video. For a film, pass season = 0 and episode = 0.
       * [anime] (AniSkip, if it's on) goes before TheIntroDB, which only fills in what the others don't have.
@@ -219,6 +313,44 @@ index 92232c3..1c83c30 100644
  
      /**
       * Asks every source at once and calls [onAnswer] after each one replies, on the calling thread.
+-     * Returns the final answer. Call off the main thread.
++     * Returns the final answer. Call off the main thread. [season] is 0 for a film.
+      */
+-    fun fetch(sources: List<Source>, retryAfterMs: Long = 1500, onAnswer: (Answer) -> Unit = {}): Answer {
++    fun fetch(sources: List<Source>, retryAfterMs: Long = 1500, season: Int = 0, onAnswer: (Answer) -> Unit = {}): Answer {
+         val replies = LinkedBlockingQueue<Pair<Int, List<Segment>?>>()
+         sources.forEachIndexed { i, s ->
+             Thread { replies.put(i to askTwice(s, retryAfterMs)) }.start()
+@@ -47,7 +49,7 @@ object SkipSources {
+         for (n in 1..sources.size) {
+             val (i, list) = replies.take()
+             if (list == null) failed += i else got[i] = list
+-            answer = Answer(merge(got.map { it ?: emptyList() }), failed.sorted().map { sources[it].name }, n == sources.size)
++            answer = Answer(settleCredits(got.map { it ?: emptyList() }, season), failed.sorted().map { sources[it].name }, n == sources.size)
+             onAnswer(answer)
+         }
+         return answer
+@@ -60,6 +62,20 @@ object SkipSources {
+         return found.values.toList()
+     }
+ 
++    /**
++     * [merge], but an episode's credits start at the latest time any database gives (too early cuts the episode
++     * short, too late only shows some credits), and run to the end if one says so: copies can have extra dubbing
++     * credits. Not with a scene after them, nor for anime, which often has one that isn't marked.
++     */
++    private fun settleCredits(lists: List<List<Segment>>, season: Int): List<Segment> {
++        val merged = merge(lists)
++        val all = lists.flatten().filter { it.type == "credits" }
++        val latest = all.maxByOrNull { it.start }
++        if (season == 0 || latest == null) return merged
++        val toTheEnd = all.any { it.end < 0 } && all.none { it.source == "AniSkip" } && merged.none { it.type == "postcredits" }
++        return merged.map { if (it.type != "credits") it else if (toTheEnd) latest.copy(end = -1) else latest }
++    }
++
+     /** The source's times, an empty list if it has none, or null if it couldn't be reached (after one more try). */
+     private fun askTwice(s: Source, retryAfterMs: Long): List<Segment>? {
+         for (attempt in 1..2) {
 diff --git a/app/src/test/java/com/skipper/player/ChapterSkipsTest.kt b/app/src/test/java/com/skipper/player/ChapterSkipsTest.kt
 new file mode 100644
 index 0000000..804c2ea
@@ -270,10 +402,10 @@ index 0000000..804c2ea
 +        found(120, 0 to "Credits", 120 to "Chapter 1"))
 +}
 diff --git a/app/src/test/java/com/skipper/player/SkipSourcesTest.kt b/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
-index b502322..382a860 100644
+index b502322..bbc0d10 100644
 --- a/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
 +++ b/app/src/test/java/com/skipper/player/SkipSourcesTest.kt
-@@ -92,4 +92,26 @@ class SkipSourcesTest {
+@@ -92,4 +92,55 @@ class SkipSourcesTest {
          assertTrue(SkipSources.parseTheIntroDb(JSONObject(none)).isEmpty())
          assertTrue(SkipSources.parseTheIntroDb(JSONObject("""{"type":"tv","episodes":[]}""")).isEmpty())
      }
@@ -290,6 +422,35 @@ index b502322..382a860 100644
 +    @Test fun creditsInTheFirstHalfAreAMistake() {
 +        val wrong = SkipSources.Source("AniSkip") { listOf(Segment("intro", 0, 23_000, false, "AniSkip"), Segment("credits", 0, 23_000, false, "AniSkip")) }
 +        assertEquals(listOf("intro"), SkipSources.sources(null, 3, 4, 3_600_000, wrong).single().ask().map { it.type })
++    }
++
++    /** The credits settled on when databases answer like this, as start to end. */
++    private fun credits(season: Int, vararg answers: List<Segment>) =
++        SkipSources.fetch(answers.map { SkipSources.Source("x") { it } }, season = season).segments.first { it.type == "credits" }.let { it.start to it.end }
++    private fun from(start: Long, end: Long, source: String = "x") = Segment("credits", start, end, false, source)
++
++    /** Netflix adds dubbing credits, so copies differ in length: Stranger Things S2 E4 has 2705 s, 2827 s and "the end". */
++    @Test fun creditsRunToTheEndOfAnEpisodeWhenAnotherDatabaseSaysSo() {
++        val short = listOf(from(2_594_000, 2_705_000)); val toTheEnd = listOf(from(2_594_000, -1))
++        assertEquals(2_594_000L to -1L, credits(2, short, toTheEnd))
++        assertEquals("there's a scene after them", 2_594_000L to 2_705_000L, credits(2, short + Segment("postcredits", 2_710_000, -1, false, "x"), toTheEnd))
++        assertEquals("anime often has a scene after them", 2_594_000L to 2_705_000L, credits(2, listOf(from(2_594_000, 2_705_000, "AniSkip")), toTheEnd))
++        assertEquals("films often have scenes nobody has marked", 2_594_000L to 2_705_000L, credits(0, short, toTheEnd))
++    }
++
++    /** The Rings of Power S1 E1: 3582 s in two databases, 3760 s in the third, and the earlier one cut the episode short. */
++    @Test fun whenDatabasesDisagreeTheCreditsStartAtTheLaterTime() {
++        assertEquals(3_760_000L to 3_944_000L, credits(1, listOf(from(3_582_000, 3_947_000)), listOf(from(3_760_000, 3_944_000))))
++        assertEquals(3_760_000L to -1L, credits(1, listOf(from(3_582_000, 3_947_000)), listOf(from(3_760_000, 3_944_000)), listOf(from(3_582_000, -1))))
++    }
++
++    @Test fun veryLongCreditsAreAskedAboutUnlessTheyAreYoursOrTheFilesOwn() {
++        fun doubtful(start: Long, source: String = "SkipDB", type: String = "credits") = Segment(type, start, 4_022_000, false, source).tooLongForCredits(4_022_000)
++        assertTrue("The Rings of Power S1 E2", doubtful(3_724_000))
++        assertEquals(false, doubtful(3_834_000))
++        assertEquals(false, doubtful(3_724_000, source = "yours"))
++        assertEquals(false, doubtful(3_724_000, source = "chapters"))
++        assertEquals(false, doubtful(60_000, type = "intro"))
 +    }
 +
 +    @Test fun creditsThatStopJustBeforeTheEndRunToTheEnd() {
