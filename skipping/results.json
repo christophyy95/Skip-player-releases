@@ -7,7 +7,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 48
+   "seconds": 41
   },
   {
    "name": "◀ undoes a skip, and it isn't skipped again",
@@ -15,7 +15,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 31
+   "seconds": 26
   },
   {
    "name": "Put right after undoing: “there's no intro here”",
@@ -23,7 +23,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 65
+   "seconds": 52
   },
   {
    "name": "Put right after undoing: “it ended in the wrong place”, then mark the end",
@@ -33,7 +33,7 @@
    "notes": [
     "Intro saved: 1:00 to 1:23 (video was at 83 s)"
    ],
-   "seconds": 54
+   "seconds": 49
   },
   {
    "name": "Put right after undoing: “always ask first on this show”",
@@ -41,7 +41,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 53
+   "seconds": 47
   },
   {
    "name": "Skip button: OK skips; and “leave alone” leaves it alone",
@@ -49,7 +49,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 70
+   "seconds": 65
   },
   {
    "name": "Marking an intro by hand, and the next episode uses it",
@@ -57,7 +57,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 69
+   "seconds": 59
   },
   {
    "name": "Recap: offered at first, skipped by itself after yesterday's episode",
@@ -65,7 +65,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 23
+   "seconds": 19
   },
   {
    "name": "Credits are skipped to the end, and the counts add up",
@@ -73,16 +73,15 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 56
+   "seconds": 49
   },
   {
    "name": "Numbered openings and endings, from chapters called OP1 and ED1",
-   "result": "failed",
-   "why": "never saw “Skipped credits” (on screen: Search movies, TV, and more   | 1 | 9:03 | Add app to favorites | Apps | YouTube | YouTube)",
-   "picture": "015-problem-numbered-openings-and-endings-from-chapters-called-o.jpg",
-   "log": "",
+   "result": "passed",
+   "why": "",
+   "picture": null,
    "notes": [],
-   "seconds": 76
+   "seconds": 51
   },
   {
    "name": "A real show: identified, and its skip times found online",
@@ -90,9 +89,9 @@
    "why": "",
    "picture": null,
    "notes": [
-    "Skip times in use: / • Intro: 1:48 to 2:06 (SkipDB) / • Credits: 40:30 to 48:00 (SkipDB)"
+    "Skip times in use: / • Intro: 1:48 to 2:06 (SkipDB) / • Credits: 47:28 to 48:00 (TheIntroDB)"
    ],
-   "seconds": 34
+   "seconds": 28
   },
   {
    "name": "TheIntroDB answers in the form the app reads",
@@ -110,7 +109,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 29
+   "seconds": 23
   }
  ]
 }
