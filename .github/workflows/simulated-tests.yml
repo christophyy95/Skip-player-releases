@@ -1,4 +1,4 @@
-name: Try the tidied code on simulated devices
+name: Try the better skips on a simulated TV
 
 # Tries a published Leapframe version on a simulated Android TV, phones and a tablet.
 # It starts by itself when a version is published, or by hand.
@@ -7,13 +7,13 @@ name: Try the tidied code on simulated devices
 # Each part saves its results and pictures on a branch here, results-<part>, replaced each time.
 on:
   push:
-    branches: [tidy-up-check]
+    branches: [skips-check]
 
 permissions:
   contents: read
 
 concurrency:
-  group: tidy-up-check
+  group: skips-check
   cancel-in-progress: false
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
       - id: source
         name: Get that version's source code
         env:
-          BUILD: "170"
+          BUILD: "172"
         run: |
           BUILD=${BUILD#build-}
           [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::The build must be a number, like 155"; exit 1; }
@@ -44,7 +44,7 @@ jobs:
       - id: parts
         name: Work out what to run
         env:
-          PARTS: "server,fromphone"
+          PARTS: "skipping"
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, json, os, re
@@ -60,7 +60,6 @@ jobs:
           if "all" not in want:
               tv = [p for p in tv if p in want or "tv" in want]
               phones = [p for p in phones if p["name"] in want or "phones" in want]
-          tv += [p for p in tv if p == "fromphone"] * 2   # a failure now and then: try it three times
           print("tv=" + json.dumps(tv))
           print("phones=" + json.dumps(phones))
           PY
@@ -157,13 +156,13 @@ jobs:
           cd "$RUNNER_TEMP"
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           for try in $(seq 1 12); do
-            rm -rf save && mkdir save && cd save && git init -q -b tidy-up-results
+            rm -rf save && mkdir save && cd save && git init -q -b skips-results
             git remote add origin "https://github.com/$GITHUB_REPOSITORY"
-            git fetch -q --depth 1 origin tidy-up-results 2>/dev/null && git reset -q --hard FETCH_HEAD
+            git fetch -q --depth 1 origin skips-results 2>/dev/null && git reset -q --hard FETCH_HEAD
             rm -rf "$PART" && cp -r "$RUNNER_TEMP/results/$PART" "$PART"
             git add -A
-            git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Tidy-up trial: $PART"
-            git -c http.extraheader="$AUTH" push -q origin tidy-up-results && break
+            git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Better skips trial: $PART"
+            git -c http.extraheader="$AUTH" push -q origin skips-results && break
             cd .. && sleep $((RANDOM % 15 + 3))
           done
       - name: Say what failed
@@ -227,12 +226,12 @@ jobs:
           cd "$RUNNER_TEMP"
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           for try in $(seq 1 12); do
-            rm -rf save && mkdir save && cd save && git init -q -b tidy-up-results
+            rm -rf save && mkdir save && cd save && git init -q -b skips-results
             git remote add origin "https://github.com/$GITHUB_REPOSITORY"
-            git fetch -q --depth 1 origin tidy-up-results 2>/dev/null && git reset -q --hard FETCH_HEAD
+            git fetch -q --depth 1 origin skips-results 2>/dev/null && git reset -q --hard FETCH_HEAD
             rm -rf "$PART" && cp -r "$RUNNER_TEMP/results/$PART" "$PART"
             git add -A
-            git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Tidy-up trial: $PART"
-            git -c http.extraheader="$AUTH" push -q origin tidy-up-results && break
+            git -c user.name="Simulated tests" -c user.email="actions@users.noreply.github.com" commit -q --allow-empty -m "Better skips trial: $PART"
+            git -c http.extraheader="$AUTH" push -q origin skips-results && break
             cd .. && sleep $((RANDOM % 15 + 3))
           done
