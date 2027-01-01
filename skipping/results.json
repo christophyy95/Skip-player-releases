@@ -7,7 +7,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 42
+   "seconds": 48
   },
   {
    "name": "◀ undoes a skip, and it isn't skipped again",
@@ -15,7 +15,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 28
+   "seconds": 31
   },
   {
    "name": "Put right after undoing: “there's no intro here”",
@@ -23,7 +23,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 52
+   "seconds": 65
   },
   {
    "name": "Put right after undoing: “it ended in the wrong place”, then mark the end",
@@ -33,7 +33,7 @@
    "notes": [
     "Intro saved: 1:00 to 1:23 (video was at 83 s)"
    ],
-   "seconds": 49
+   "seconds": 54
   },
   {
    "name": "Put right after undoing: “always ask first on this show”",
@@ -41,7 +41,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 47
+   "seconds": 53
   },
   {
    "name": "Skip button: OK skips; and “leave alone” leaves it alone",
@@ -49,7 +49,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 65
+   "seconds": 70
   },
   {
    "name": "Marking an intro by hand, and the next episode uses it",
@@ -57,7 +57,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 60
+   "seconds": 69
   },
   {
    "name": "Recap: offered at first, skipped by itself after yesterday's episode",
@@ -65,7 +65,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 19
+   "seconds": 23
   },
   {
    "name": "Credits are skipped to the end, and the counts add up",
@@ -73,16 +73,16 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 52
+   "seconds": 56
   },
   {
    "name": "Numbered openings and endings, from chapters called OP1 and ED1",
    "result": "failed",
-   "why": "it played the 3 seconds left after the credits",
+   "why": "never saw “Skipped credits” (on screen: Search movies, TV, and more   | 1 | 9:03 | Add app to favorites | Apps | YouTube | YouTube)",
    "picture": "015-problem-numbered-openings-and-endings-from-chapters-called-o.jpg",
-   "log": "pMediaPlayerWrapper: trySendMediaUpdate(): Metadata has been updated for com.brouken.player\n01-01 08:39:16.690   729   729 V AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=3, position=598026, buffered position=600023, speed=1.0, updated=505289, actions=7339995, custom actions=[], active item id=0, error=null}\n01-01 08:39:16.690   729   729 W AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player tried to update with no new data\n01-01 08:39:16.701  1383  1383 D NowPlayingListener: updateNowPlayingNotification with controller: NowPlayingMediaController {packageName = com.brouken.player, state = 3, metadata = null, null, null}\n01-01 08:39:16.717  1383  1383 D NowPlayingListener: updateNowPlayingNotification with controller: NowPlayingMediaController {packageName = com.brouken.player, state = 3, metadata = null, null, null}\n01-01 08:39:18.676   729   729 V AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=1, position=600025, buffered position=600023, speed=0.0, updated=507309, actions=7339997, custom actions=[], active item id=0, error=null}\n01-01 08:39:18.676   729   729 V AvrcpMediaPlayerWrapper: trySendMediaUpdate(): Metadata has been updated for com.brouken.player\n01-01 08:39:18.748   729   729 V AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=1, position=600025, buffered position=600023, speed=0.0, updated=507371, actions=7339997, custom actions=[], active item id=0, error=null}\n01-01 08:39:18.748   729   729 W AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player tried to update with no new data\n01-01 08:39:19.257   729   729 V AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player : PlaybackState {state=1, position=600025, buffered position=600023, speed=0.0, updated=507892, actions=7339997, custom actions=[], active item id=0, error=null}\n01-01 08:39:19.257   729   729 W AvrcpMediaPlayerWrapper: onPlaybackStateChanged(): com.brouken.player tried to update with no new data\n01-01 08:39:19.286 23464 23464 I ExoPlayerImpl: Release 6abb4f6 [AndroidXMedia3/1.9.0] [generic_x86, AOSP TV on x86, Google, 30] [media3.common, media3.ui, media3.exoplayer, media3.decoder, media3.database, media3.session, media3.datasource, media3.extractor, media3.decoder.ffmpeg]\n01-01 08:39:19.287   729   729 W AvrcpMediaPlayerWrapper: The session was destroyed com.brouken.player\n01-01 08:39:19.287   729   729 D AvrcpMediaPlayerList: sessionUpdatedCallback(): packageName: com.brouken.player\n01-01 08:39:19.287  1383  1383 D NowPlayingListener: onActiveSessionsChanged() called with: controllers = [[]], lastActiveMediaController = null, lastUpdatedAppPackageName = com.brouken.player\n01-01 08:39:19.294   729   729 D AvrcpMediaPlayerList: Removing media player com.brouken.player\n01-01 08:39:19.294   729   729 D AvrcpMediaPlayerList: com.brouken.player doesn't have a browse service. Recycle player ID.",
+   "log": "",
    "notes": [],
-   "seconds": 54
+   "seconds": 76
   },
   {
    "name": "A real show: identified, and its skip times found online",
@@ -92,7 +92,7 @@
    "notes": [
     "Skip times in use: / • Intro: 1:48 to 2:06 (SkipDB) / • Credits: 40:30 to 48:00 (SkipDB)"
    ],
-   "seconds": 27
+   "seconds": 34
   },
   {
    "name": "TheIntroDB answers in the form the app reads",
@@ -100,7 +100,7 @@
    "why": "",
    "picture": null,
    "notes": [
-    "HTTP 403: <!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 7]>    <html class=\"no-js ie7 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if IE 8]>    <html class=\"no-js ie8 oldie\" lang=\"en-US\"> <![endif]-->\n<!--[if gt IE 8]><!--> <html class=\"no-js\" lang=\"en-US\"> <!"
+    "{\"tvdb_id\": 81189, \"type\": \"tv\", \"season\": 1, \"episode\": 2, \"intro\": [{\"start_ms\": 314499, \"end_ms\": 331126}], \"credits\": [{\"start_ms\": 2848809, \"end_ms\": null}]}"
    ],
    "seconds": 0
   },
@@ -110,7 +110,7 @@
    "why": "",
    "picture": null,
    "notes": [],
-   "seconds": 23
+   "seconds": 29
   }
  ]
 }
