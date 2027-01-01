@@ -77,7 +77,7 @@ index a78b67b..5b4acd6 100644
  Prefer to press a button yourself? **Menu ☰ › Skipping** lets you choose for intros, recaps and credits separately: **Skip automatically**, **Show a Skip button** or **Leave alone**. While a show is playing, the same page can set a different choice for just that show (say, always watch the theme song of one show).
  **Menu ☰ › Skipping** also has the recap and film credits choices, and **Anime skip times** (an extra database for anime).
 diff --git a/app/src/main/java/com/skipper/player/PlayerExtras.kt b/app/src/main/java/com/skipper/player/PlayerExtras.kt
-index a934f27..c358f10 100644
+index a934f27..423ce1a 100644
 --- a/app/src/main/java/com/skipper/player/PlayerExtras.kt
 +++ b/app/src/main/java/com/skipper/player/PlayerExtras.kt
 @@ -17,7 +17,6 @@ import androidx.annotation.OptIn
@@ -156,7 +156,14 @@ index a934f27..c358f10 100644
      if (scene != null) {
          p.seekTo(scene)
          skipButton.visibility = View.GONE
-@@ -327,7 +342,7 @@ internal fun PlayerActivity.doSkip(seg: Segment) {
+@@ -322,12 +337,13 @@ internal fun PlayerActivity.doSkip(seg: Segment) {
+         return
+     }
+     lastSeekAt = System.currentTimeMillis()
+-    p.setSeekParameters(SeekParameters.CLOSEST_SYNC)
++    // The nearest place that loads quickly; but for the end that could be seconds before it, showing more credits
++    if (!toTheEnd) p.setSeekParameters(SeekParameters.CLOSEST_SYNC)
+     p.seekTo(target)
      p.setSeekParameters(SeekParameters.DEFAULT)
      skipButton.visibility = View.GONE
      activeSegment = null
